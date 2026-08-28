@@ -1,9 +1,7 @@
 module VortexCalcs
 
-import LinearAlgebra
-import Printf
-import Dates
-import FiniteDifferences
+using Dates: Dates
+
 import DifferentialEquations as DE
 
 export calc_vortex_solutions,
@@ -14,7 +12,6 @@ export calc_vortex_solutions,
     calc_particle_ld,
     calc_particle_distance,
     calc_particle_arclength,
-    calc_particle_basins_of_attraction,
     calc_ode,
     calc_recurrence_plot,
     particle_velocity,

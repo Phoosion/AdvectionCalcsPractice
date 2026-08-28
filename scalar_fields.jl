@@ -1,26 +1,12 @@
-function particle_hamiltonian(
-    xi, eta,
-    x, y,
-    omega,
-    alpha, beta
-)
+function particle_hamiltonian(xi, eta, x, y, omega, alpha, beta)
     @assert length(omega) == length(x) == length(y)
-    vortex_part = (
-        omega' * log.(
-            (xi .- x) .^ 2 .+ (eta .- y) .^ 2
-        )
-    ) * (1 / 4 / pi)
+    vortex_part = (omega' * log.((xi .- x) .^ 2 .+ (eta .- y) .^ 2)) * (1 / 4 / pi)
     flow_part = (alpha + beta)xi^2 / 2 + (alpha - beta)eta^2 / 2
     phi = -vortex_part + flow_part
     return phi
 end
 
-function particle_velocity(
-    xi, eta,
-    x, y,
-    omega,
-    alpha, beta
-)
+function particle_velocity(xi, eta, x, y, omega, alpha, beta)
     @assert length(omega) == length(x) == length(y)
     R = 1 / 2 / pi
     delta_y = eta .- y

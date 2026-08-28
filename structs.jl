@@ -13,13 +13,16 @@ end
     intervals::Tuple{Float64,Float64,Float64,Float64} = (-1, 1, -1, 1)
     particle_ic::Array{Tuple{Float64,Float64},1}
     ParticleInitialConditionGrid(nx, ny, intervals) = new(
-        nx, ny, intervals,
+        nx,
+        ny,
+        intervals,
         Iterators.product(
             collect(range(intervals[1], intervals[2], nx)),
-            collect(range(intervals[3], intervals[4], ny))
-        ) |> collect |> vec
+            collect(range(intervals[3], intervals[4], ny)),
+        ) |>
+        collect |>
+        vec,
     )
-
 end
 
 @kwdef struct PointVortexSolution
@@ -57,7 +60,6 @@ end
     message::String
     tau::Float64
 end
-
 
 @kwdef struct DistanceField
     initial_parameters::PointVortexODEParameters
