@@ -26,10 +26,8 @@ export calc_vortex_solutions,
     DistanceArclengthRatioField,
     DistanceField
 
-include("./structs.jl")
-include("./rhs.jl")
-include("./methods.jl")
-include("./parallel_methods.jl")
-include("./particle_methods.jl")
-include("./scalar_fields.jl")
+include("structs.jl")
+include("point_vortex_ode_rhs.jl")
+include("point_vortex_methods.jl")
+
 end

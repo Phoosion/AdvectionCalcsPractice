@@ -52,6 +52,21 @@ function phase_trajectory(
     )
 end
 
+function phase_trajectory(
+    f::Function,
+    ic::Union{Array{Float64,1},Array{Array{Float64,1},1}},
+    p::Union{Array{Float64,1},Array{Array{Float64,1},1}},
+    t::Float64;
+    solver_kwargs::NamedTuple,
+    parallel::Bool=false,
+)
+    solver_kwargs = merge(solver_kwargs, (save_everystep=false, saveat=t))
+    tspan = (0, t)
+    return ode_calc.calc_ode(
+        f, ic, tspan, p; solver_kwargs=solver_kwargs, return_time=false, parallel=parallel
+    )
+end
+
 # function ftle(
 #     f::Function,
 #     ic::Array{Float64,1},
@@ -90,7 +105,7 @@ function _flow_function(
     p::Array{Float64,1},
     t_end::Float64;
     solver_kwargs::NamedTuple,
-    sol_axis::Array{Int,1}=nothing,
+    sol_axis::Union{Nothing,Array{Int,1}}=nothing,
 )::Function
     return (x) -> ode_calc.calc_ode(
         f,
@@ -108,7 +123,7 @@ function finite_diff_ftle(
     p::Array{Float64,1},
     t_end::Float64;
     solver_kwargs::NamedTuple,
-    sol_axis::Array{Int,1}=nothing,
+    sol_axis::Union{Nothing,Array{Int,1}}=nothing,
     parallel::Bool=false,
 )
     solver_kwargs = merge(
@@ -127,7 +142,7 @@ function finite_diff_ftle(
     p::Array{Float64,1},
     t_end::Float64,
     solver_kwargs::NamedTuple;
-    sol_axis::Array{Int,1}=nothing,
+    sol_axis::Union{Nothing,Array{Int,1}}=nothing,
     parallel::Bool=false,
 )
     solver_kwargs = merge(

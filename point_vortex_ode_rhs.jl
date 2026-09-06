@@ -5,10 +5,11 @@ include("./compute_rhs.jl")
 using .compute_rhs: compute_rhs
 
 export point_vortex_ode!
-export point_vortex_ode_arclength!
-export point_vortex_ode_ld!
-export point_vortex_ode_particle_avg_distance!
-export point_vortex_ode_tangent!
+export point_vortex_particle_ode!
+export point_vortex_particle_arclength_ode!
+export point_vortex_particle_ld_ode!
+export point_vortex_particle_avg_distance_ode!
+export point_vortex_particle_tangent_ode!
 
 @views function _gen_particle_views(u, du, nv, np)
     return (
@@ -131,7 +132,7 @@ function point_vortex_particle_ode!(du, u, p, t)
     return nothing
 end
 
-function point_vortex_ode_ld!(du, u, p, t)
+function point_vortex_ld_ode!(du, u, p, t)
     (omega, alpha, beta, nv, np) = p
     vortex_x, vortex_y, vortex_dx, vortex_dy = _gen_vortex_views(u, du, nv)
     particle_x, particle_y, particle_dx, particle_dy = _gen_particle_views(u, du, nv, np)
@@ -156,7 +157,7 @@ function point_vortex_ode_ld!(du, u, p, t)
     return nothing
 end
 
-function point_vortex_particle_ode_arclength!(du, u, p, t)
+function point_vortex_particle_arclength_ode!(du, u, p, t)
     (omega, alpha, beta, nv, np) = p
     (vortex_x, vortex_y, vortex_dx, vortex_dy) = _gen_vortex_views(u, du, nv)
     (particle_x, particle_y, particle_dx, particle_dy) = _gen_particle_views(u, du, nv, np)
@@ -179,7 +180,7 @@ function point_vortex_particle_ode_arclength!(du, u, p, t)
     return nothing
 end
 
-function point_vortex_ode_tangent!(du, u, p, t)
+function point_vortex_particle_tangent_ode!(du, u, p, t)
     (; omega, alpha, beta, nv, np) = p
 
     n = nv + np
@@ -211,7 +212,7 @@ function point_vortex_ode_tangent!(du, u, p, t)
     return nothing
 end
 
-function point_vortex_ode_particle_avg_distance!(du, u, p, t)
+function point_vortex_particle_avg_distance_ode!(du, u, p, t)
     (omega, alpha, beta, nv, np) = p
     @_gen_vortex_views(u, du, nv)
     @_gen_particle_views(u, du, nv, np)
