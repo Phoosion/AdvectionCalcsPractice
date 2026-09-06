@@ -37,15 +37,13 @@ end
 @kwdef struct PointVortexRecurrencePlot
     initial_parameters::PointVortexODEParameters
     solution::Union{Matrix{Float64},Array{Float64,1},1}
-    tol::Float64,
-    axis::Array{Int,1}
+    tol::Float64, axis::Array{Int,1}
 end
 
 @kwdef struct PointVortexParticleRecurrenceRate
     initial_parameters::PointVortexParticleODEParameters
     solutions::Array{Float64,1}
-    tol::Float64,
-    axis::Array{Int,1}
+    tol::Float64, axis::Array{Int,1}
 end
 
 @kwdef struct PointVortexParticleSolution
