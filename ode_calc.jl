@@ -4,6 +4,15 @@ using Printf: Printf
 using DifferentialEquations: DifferentialEquations as DE
 using Dates: Dates
 
+const DIFF_EQ_DEFAULT_SOLVER_KWARGS = (
+    alg=DE.Vern9(),
+    reltol=1e-8,
+    abstol=1e-8,
+    maxiters=1e32,
+    # adaptive=false,
+    # dt=1e-1,
+)
+
 macro _in_parallel(ex)
     return quote
         Threads.@spawn begin
@@ -52,7 +61,7 @@ function calc_ode(
     ic::Array{Float64,1},
     tspan::Tuple{Float64,Float64},
     p::Array{Any,1};
-    solver_kwargs::NamedTuple,
+    solver_kwargs::NamedTuple=DEFAULT_SOLVER_KWARGS,
     return_time::Bool=false,
     parallel::Bool=false,
 )
@@ -66,7 +75,7 @@ function calc_ode(
     ics::Array{Array{Float64,1},1},
     tspan::Tuple{Float64,Float64},
     p::Array{Float64,1};
-    solver_kwargs::NamedTuple,
+    solver_kwargs::NamedTuple=DEFAULT_SOLVER_KWARGS,
     return_time::Bool=false,
     parallel::Bool=false,
 )
@@ -92,7 +101,7 @@ function calc_ode(
     ic::Array{Float64,1},
     tspan::Tuple{Float64,Float64},
     ps::Array{Array{Any,1},1};
-    solver_kwargs::NamedTuple,
+    solver_kwargs::NamedTuple=DEFAULT_SOLVER_KWARGS,
     return_time::Bool=false,
     parallel::Bool=false,
 )
@@ -118,7 +127,7 @@ function calc_ode(
     ics::Array{Array{Float64,1},1},
     tspan::Tuple{Float64,Float64},
     ps::Array{Array{Any,1},1};
-    solver_kwargs::NamedTuple,
+    solver_kwargs::NamedTuple=DEFAULT_SOLVER_KWARGS,
     return_time::Bool=false,
     parallel::Bool=false,
 )
@@ -163,7 +172,7 @@ function calc_poincare_map(
     npoints::Int,
     hyperplane::Function,
     p::Union{Array{Any,1},Array{Array{Any,1},1}};
-    solver_kwargs::NamedTuple,
+    solver_kwargs::NamedTuple=DEFAULT_SOLVER_KWARGS,
     return_time::Bool=false,
     parallel::Bool=false,
     t_max::Float64=1e6,
@@ -172,7 +181,7 @@ function calc_poincare_map(
         solver_kwargs,
         (
             reltol=0,
-            # abstol=1e-12,
+            abstol=1e-12,
             save_everystep=false,
             save_start=false,
             save_end=false,

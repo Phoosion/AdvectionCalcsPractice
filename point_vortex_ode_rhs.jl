@@ -214,8 +214,8 @@ end
 
 function point_vortex_particle_avg_distance_ode!(du, u, p, t)
     (omega, alpha, beta, nv, np) = p
-    @_gen_vortex_views(u, du, nv)
-    @_gen_particle_views(u, du, nv, np)
+    (vortex_x, vortex_y, vortex_dx, vortex_dy) = _gen_vortex_views(u, du, nv)
+    (particle_x, particle_y, particle_dx, particle_dy) = _gen_particle_views(u, du, nv, np)
     d_distance = @view du[(2(nv + np) + 1):(2(nv + np) + np)]
     particle_ic_x = @view u[(2(nv + np) + np + 1):2:(2(nv + np) + np + 2np)]
     particle_ic_y = @view u[(2(nv + np) + np + 2):2:(2(nv + np) + np + 2np)]

@@ -1,4 +1,4 @@
-module methods
+module ode_methods
 
 using LinearAlgebra: LinearAlgebra
 using FiniteDifferences: FiniteDifferences

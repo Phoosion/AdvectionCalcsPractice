@@ -105,3 +105,4 @@ end
     solution::Union{Matrix{Float64},Array{Float64,1}}
     tol::Float64
 end
+
