@@ -1,11 +1,11 @@
 module ode_methods
 
-using LinearAlgebra: LinearAlgebra
-using FiniteDifferences: FiniteDifferences
+# using LinearAlgebra: LinearAlgebra
+# using FiniteDifferences: FiniteDifferences
 
 include("ode_calc.jl")
 
-using Main.ode_calc: ode_calc
+using .ode_calc: ode_calc
 
 # function _calc_method_in_parallel(method::Function, ics::Array{Array{Float64,1},1})
 #     funcname = join(getproperty.(StackTraces.stacktrace()[1:2], :func), " ")
@@ -39,14 +39,14 @@ using Main.ode_calc: ode_calc
 function phase_trajectory(
     f::Function,
     ic::Union{Array{Float64,1},Array{Array{Float64,1},1}},
-    p::Union{Array{Float64,1},Array{Array{Float64,1},1}},
+    p::Union{NamedTuple,Array{NamedTuple,1}},
     t::Array{Float64,1};
     solver_kwargs::NamedTuple,
     parallel::Bool=false,
 )
     !isempty(t) || throw(ArgumentError("t is empty!"))
     solver_kwargs = merge(solver_kwargs, (save_everystep=false, saveat=t))
-    tspan = (0, t[end])
+    tspan = (0.0, t[end])
     return ode_calc.calc_ode(
         f, ic, tspan, p; solver_kwargs=solver_kwargs, return_time=false, parallel=parallel
     )

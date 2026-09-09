@@ -2,7 +2,7 @@ module point_vortex_ode_rhs
 
 include("./compute_rhs.jl")
 
-using .compute_rhs: compute_rhs
+# using .compute_rhs: compute_rhs
 
 export point_vortex_ode!
 export point_vortex_particle_ode!

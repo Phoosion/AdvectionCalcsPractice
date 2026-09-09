@@ -1,9 +1,3 @@
-module particle_methods
-
-include("point_vortex_methods.jl")
-include("structs.jl")
-
-using .point_vortex_methods: point_vortex_methods
 
 function _make_ode_parameters(ode_system_parameters::PointVortexParticleODEParameters)
     return (
@@ -148,7 +142,7 @@ function particle_arclength(
     ode_parameters::PointVortexParticleODEParameters,
     t::Float64;
     solver_kwargs::NamedTuple,
-    parallel::bool=false,
+    parallel::Bool=false,
 )
     solution = point_vortex_methods.calc_particle_arclength(
         ode_parameters.vortex_ic,
@@ -167,7 +161,7 @@ function particle_distance_arclength_ratio(
     ode_parameters::PointVortexParticleODEParameters,
     t::Float64;
     solver_kwargs::NamedTuple,
-    parallel::bool=false,
+    parallel::Bool=false,
 )
     solution = point_vortex_methods.calc_particle_distance_arclength_ratio(
         ode_parameters.vortex_ic,
@@ -199,6 +193,4 @@ function particle_average_distance(
     return ParticleDistanceArclengthRatioField(;
         initial_parameters=ode_parameters, solution=solution, t=t
     )
-end
-
 end

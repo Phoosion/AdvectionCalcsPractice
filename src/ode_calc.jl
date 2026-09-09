@@ -60,7 +60,7 @@ function calc_ode(
     f::Function,
     ic::Array{Float64,1},
     tspan::Tuple{Float64,Float64},
-    p::Array{Any,1};
+    p::NamedTuple;
     solver_kwargs::NamedTuple=DEFAULT_SOLVER_KWARGS,
     return_time::Bool=false,
     parallel::Bool=false,
@@ -74,7 +74,7 @@ function calc_ode(
     f::Function,
     ics::Array{Array{Float64,1},1},
     tspan::Tuple{Float64,Float64},
-    p::Array{Float64,1};
+    p::NamedTuple;
     solver_kwargs::NamedTuple=DEFAULT_SOLVER_KWARGS,
     return_time::Bool=false,
     parallel::Bool=false,
@@ -100,7 +100,7 @@ function calc_ode(
     f::Function,
     ic::Array{Float64,1},
     tspan::Tuple{Float64,Float64},
-    ps::Array{Array{Any,1},1};
+    ps::Array{NamedTuple,1};
     solver_kwargs::NamedTuple=DEFAULT_SOLVER_KWARGS,
     return_time::Bool=false,
     parallel::Bool=false,
@@ -126,7 +126,7 @@ function calc_ode(
     f::Function,
     ics::Array{Array{Float64,1},1},
     tspan::Tuple{Float64,Float64},
-    ps::Array{Array{Any,1},1};
+    ps::Array{NamedTuple,1};
     solver_kwargs::NamedTuple=DEFAULT_SOLVER_KWARGS,
     return_time::Bool=false,
     parallel::Bool=false,
@@ -136,7 +136,7 @@ function calc_ode(
             stack(
                 map(ics) do ic
                     map(ps) do p
-                        @in_parallel calc_ode(
+                        @_in_parallel calc_ode(
                             f,
                             ic,
                             tspan,
@@ -171,7 +171,7 @@ function calc_poincare_map(
     ic::Union{Array{Float64,1},Array{Array{Float64,1},1}},
     npoints::Int,
     hyperplane::Function,
-    p::Union{Array{Any,1},Array{Array{Any,1},1}};
+    p::Union{NamedTuple,Array{NamedTuple,1}};
     solver_kwargs::NamedTuple=DEFAULT_SOLVER_KWARGS,
     return_time::Bool=false,
     parallel::Bool=false,

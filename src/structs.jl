@@ -1,3 +1,21 @@
+@kwdef mutable struct ParticleInitialConditionGrid
+    nx::Int = 2^4 + 1
+    ny::Int = 2^4 + 1
+    intervals::Tuple{Float64,Float64,Float64,Float64} = (-1, 1, -1, 1)
+    grid::Array{Tuple{Float64,Float64},1}
+    ParticleInitialConditionGrid(nx, ny, intervals) = new(
+        nx,
+        ny,
+        intervals,
+        Iterators.product(
+            collect(range(intervals[1], intervals[2], nx)),
+            collect(range(intervals[3], intervals[4], ny)),
+            ) |>
+                collect |>
+                    vec,
+                )
+end
+
 @kwdef mutable struct PointVortexODEParameters
     vortex_ic::Array{Tuple{Float64,Float64},1}
     timesteps::Array{Float64,1}
@@ -11,23 +29,7 @@ end
     parameters::@NamedTuple{omega::Array{Float64,1}, alpha::Float64, beta::Float64}
 end
 
-@kwdef mutable struct ParticleInitialConditionGrid
-    nx::Int = 2^4 + 1
-    ny::Int = 2^4 + 1
-    intervals::Tuple{Float64,Float64,Float64,Float64} = (-1, 1, -1, 1)
-    grid::Array{Tuple{Float64,Float64},1}
-    ParticleInitialConditionGrid(nx, ny, intervals) = new(
-        nx,
-        ny,
-        intervals,
-        Iterators.product(
-            collect(range(intervals[1], intervals[2], nx)),
-            collect(range(intervals[3], intervals[4], ny)),
-        ) |>
-        collect |>
-        vec,
-    )
-end
+
 
 @kwdef struct PointVortexSolution
     initial_parameters::PointVortexODEParameters
@@ -36,14 +38,16 @@ end
 
 @kwdef struct PointVortexRecurrencePlot
     initial_parameters::PointVortexODEParameters
-    solution::Union{Matrix{Float64},Array{Float64,1},1}
-    tol::Float64, axis::Array{Int,1}
+    solution::Union{Matrix{Float64},Array{Float64,1}}
+    tol::Float64
+    axis::Array{Int,1}
 end
 
 @kwdef struct PointVortexParticleRecurrenceRate
     initial_parameters::PointVortexParticleODEParameters
     solutions::Array{Float64,1}
-    tol::Float64, axis::Array{Int,1}
+    tol::Float64
+    axis::Array{Int,1}
 end
 
 @kwdef struct PointVortexParticleSolution

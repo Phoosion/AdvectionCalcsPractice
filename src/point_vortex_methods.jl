@@ -5,8 +5,8 @@ using Printf: Printf
 include("ode_methods.jl")
 include("point_vortex_ode_rhs.jl")
 
-using .ode_methods: ode_methods
-using .point_vortex_ode_rhs: point_vortex_ode_rhs
+# using .ode_methods: ode_methods
+# using .point_vortex_ode_rhs: point_vortex_ode_rhs
 
 function _make_ics_for_ode(
     vortex_ics::Array{Tuple{Float64,Float64},1},
@@ -36,18 +36,18 @@ function calc_vortex_solutions(
         sol = ode_methods.phase_trajectory(
             point_vortex_ode_rhs.point_vortex_ode!,
             ic,
-            collect((p..., np=0)),
+            (p..., np=0),
             t;
             solver_kwargs=solver_kwargs,
             parallel=false,
         )
-        map(i -> sol[(2i - 1):2i, :], 1:nv)
+        map(i -> sol[(2i-1):2i, :], 1:nv)
     end
     return vortex_sols
 end
 
 function calc_vortex_solutions(
-    ics::Array{Array{Tuple{Float64,Float64},1}},
+    ics::Array{Array{Tuple{Float64,Float64},1}, 1},
     p::NamedTuple,
     t::Array{Float64,1};
     solver_kwargs::NamedTuple,
@@ -64,13 +64,13 @@ function calc_vortex_solutions(
         sol = ode_methods.phase_trajectory(
             point_vortex_ode_rhs.point_vortex_ode!,
             ics,
-            collect((p..., np=0)),
+            (p..., np=0),
             t;
             solver_kwargs=solver_kwargs,
             parallel=parallel,
         )
         map(sols) do sol
-            return map(i -> sol[(2i - 1):2i, :], 1:nv)
+            return map(i -> sol[(2i-1):2i, :], 1:nv)
         end
     end
     return vortex_sols
@@ -101,7 +101,7 @@ function calc_vortex_solutions(
             parallel=parallel,
         )
         map(sols) do sol
-            return map(i -> sol[(2i - 1):2i, :], 1:nv)
+            return map(i -> sol[(2i-1):2i, :], 1:nv)
         end
     end
     return vortex_sols
@@ -138,7 +138,7 @@ end
 function calc_vortex_recurrence_plot(
     ic::Array{Tuple{Float64,Float64},1},
     p::NamedTuple,
-    t::Array{Floa64,1},
+    t::Array{Float64,1},
     tol::Float64=1e-6;
     axis::Array{Int,1}=[1, 2],
     solver_kwargs::NamedTuple,
@@ -274,7 +274,7 @@ function calc_particle_poincare(
         solver_kwargs=solver_kwargs,
         return_time=return_time,
         parallel=parallel,
-        )
+    )
     return map(sols) do sol
         return sol[2nv+1:end, :]
     end
@@ -304,7 +304,7 @@ function calc_particle_solutions(
             parallel=parallel,
         )
         map(sols) do sol
-            return sol[(2nv + 1):end, :]
+            return sol[(2nv+1):end, :]
         end
     end
     return particle_sols
@@ -348,18 +348,19 @@ function calc_particle_ld(
     (length(vortex_ics) == nv) || throw(ArgumentError("length(ic) != nv"))
     ###
     ics = _make_ics_for_ode(vortex_ics, particle_ics)
-    _one_side_ld(tau) = map(
-        ode_methods.phase_trajectory(
-            point_vortex_ode_rhs.point_vortex_particle_ld_ode!,
-            ics,
-            p,
-            [tau];
-            solver_kwargs=solver_kwargs,
-            parallel=parallel,
-        ),
-    ) do sol
-        return sol[(2(nv + np) + 1):(2(nv + np) + np), :]
-    end
+    _one_side_ld(tau) =
+        map(
+            ode_methods.phase_trajectory(
+                point_vortex_ode_rhs.point_vortex_particle_ld_ode!,
+                ics,
+                p,
+                [tau];
+                solver_kwargs=solver_kwargs,
+                parallel=parallel,
+            ),
+        ) do sol
+            return sol[(2(nv+np)+1):(2(nv+np)+np), :]
+        end
     ld_forward = _one_side_ld(tau)
     ld_backward = _one_side_ld(-tau)
     return ld_forward .+ ld_backward
@@ -389,7 +390,7 @@ function calc_particle_arclength(
     p::NamedTuple,
     t::Float64;
     solver_kwargs::NamedTuple,
-    parallel::bool=false,
+    parallel::Bool=false,
 )
     (; np) = p
     ###
@@ -415,7 +416,7 @@ function calc_particle_distance_arclength_ratio(
     p::NamedTuple,
     t::Float64;
     solver_kwargs::NamedTuple,
-    parallel::bool=false,
+    parallel::Bool=false,
 )
     dists = calc_particle_distance(
         vortex_ics, particle_ics, p, t; solver_kwargs=solver_kwargs, parallel=parallel
