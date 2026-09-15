@@ -12,5 +12,5 @@ include("structs.jl")
 include("point_vortex_methods.jl")
 include("vortex_methods.jl")
 include("particle_methods.jl")
-
+include("visuals.jl")
 end

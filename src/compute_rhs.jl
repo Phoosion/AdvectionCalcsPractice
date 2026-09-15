@@ -14,7 +14,13 @@ function _delta(x)
 end
 
 function compute_point_vortex_rhs!(
-    vortex_dx, vortex_dy, vortex_x, vortex_y, omega, alpha, beta
+    vortex_dx,
+    vortex_dy,
+    vortex_x,
+    vortex_y,
+    omega,
+    alpha,
+    beta,
 )
     R = 1 / 2 / pi
     delta_x = _delta(vortex_x)
@@ -28,7 +34,15 @@ function compute_point_vortex_rhs!(
 end
 
 function compute_particle_rhs!(
-    particle_dx, particle_dy, particle_x, particle_y, vortex_x, vortex_y, omega, alpha, beta
+    particle_dx,
+    particle_dy,
+    particle_x,
+    particle_y,
+    vortex_x,
+    vortex_y,
+    omega,
+    alpha,
+    beta,
 )
     R = 1 / 2 / pi
     delta_x = _delta(particle_x, vortex_x)

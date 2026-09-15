@@ -10,10 +10,10 @@
         Iterators.product(
             collect(range(intervals[1], intervals[2], nx)),
             collect(range(intervals[3], intervals[4], ny)),
-            ) |>
-                collect |>
-                    vec,
-                )
+        ) |>
+        collect |>
+        vec,
+    )
 end
 
 @kwdef mutable struct PointVortexODEParameters
@@ -109,4 +109,3 @@ end
     solution::Union{Matrix{Float64},Array{Float64,1}}
     tol::Float64
 end
-

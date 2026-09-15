@@ -5,10 +5,10 @@ using DifferentialEquations: DifferentialEquations as DE
 using Dates: Dates
 
 const DIFF_EQ_DEFAULT_SOLVER_KWARGS = (
-    alg=DE.Vern9(),
-    reltol=1e-8,
-    abstol=1e-8,
-    maxiters=1e32,
+    alg = DE.Vern9(),
+    reltol = 1e-8,
+    abstol = 1e-8,
+    maxiters = 1e32,
     # adaptive=false,
     # dt=1e-1,
 )
@@ -17,11 +17,15 @@ macro _in_parallel(ex)
     return quote
         Threads.@spawn begin
             Printf.@printf(
-                "thread %3i || %16s || start\n", Threads.threadid(), string(Dates.now())
+                "thread %3i || %16s || start\n",
+                Threads.threadid(),
+                string(Dates.now())
             )
             val = $ex
             Printf.@printf(
-                "thread %3i || %16s ||   end\n", Threads.threadid(), string(Dates.now())
+                "thread %3i || %16s ||   end\n",
+                Threads.threadid(),
+                string(Dates.now())
             )
             return val
         end
@@ -48,9 +52,12 @@ function _poincare_map_callback(hyperplane::Function, npoints::Int)
     affect2!(integrator) = DE.terminate!(integrator)
 
     cb1 = DE.ContinuousCallback(
-        condition1!, affect1!, nothing; save_positions=(true, false)
+        condition1!,
+        affect1!,
+        nothing;
+        save_positions = (true, false),
     )
-    cb2 = DE.DiscreteCallback(condition2!, affect2!; save_positions=(false, false))
+    cb2 = DE.DiscreteCallback(condition2!, affect2!; save_positions = (false, false))
 
     cbset = DE.CallbackSet(cb1, cb2)
     return cbset
@@ -61,9 +68,9 @@ function calc_ode(
     ic::Array{Float64,1},
     tspan::Tuple{Float64,Float64},
     p::NamedTuple;
-    solver_kwargs::NamedTuple=DEFAULT_SOLVER_KWARGS,
-    return_time::Bool=false,
-    parallel::Bool=false,
+    solver_kwargs::NamedTuple = DEFAULT_SOLVER_KWARGS,
+    return_time::Bool = false,
+    parallel::Bool = false,
 )
     prob = DE.ODEProblem(f, ic, tspan, p)
     sol = DE.solve(prob; solver_kwargs...)
@@ -75,22 +82,32 @@ function calc_ode(
     ics::Array{Array{Float64,1},1},
     tspan::Tuple{Float64,Float64},
     p::NamedTuple;
-    solver_kwargs::NamedTuple=DEFAULT_SOLVER_KWARGS,
-    return_time::Bool=false,
-    parallel::Bool=false,
+    solver_kwargs::NamedTuple = DEFAULT_SOLVER_KWARGS,
+    return_time::Bool = false,
+    parallel::Bool = false,
 )
     if parallel
         return fetch.(
             map(ics) do ic
                 @_in_parallel calc_ode(
-                    f, ic, tspan, p, solver_kwargs=solver_kwargs, return_time=return_time
+                    f,
+                    ic,
+                    tspan,
+                    p,
+                    solver_kwargs = solver_kwargs,
+                    return_time = return_time,
                 )
             end,
         )
     else
         return map(ics) do ic
             return calc_ode(
-                f, ic, tspan, p; solver_kwargs=solver_kwargs, return_time=return_time
+                f,
+                ic,
+                tspan,
+                p;
+                solver_kwargs = solver_kwargs,
+                return_time = return_time,
             )
         end
     end
@@ -101,22 +118,32 @@ function calc_ode(
     ic::Array{Float64,1},
     tspan::Tuple{Float64,Float64},
     ps::Array{NamedTuple,1};
-    solver_kwargs::NamedTuple=DEFAULT_SOLVER_KWARGS,
-    return_time::Bool=false,
-    parallel::Bool=false,
+    solver_kwargs::NamedTuple = DEFAULT_SOLVER_KWARGS,
+    return_time::Bool = false,
+    parallel::Bool = false,
 )
     if parallel
         return fetch.(
             map(ps) do p
                 @_in_parallel calc_ode(
-                    f, ic, tspan, p, solver_kwargs=solver_kwargs, return_time=return_time
+                    f,
+                    ic,
+                    tspan,
+                    p,
+                    solver_kwargs = solver_kwargs,
+                    return_time = return_time,
                 )
             end,
         )
     else
         return map(ps) do p
             return calc_ode(
-                f, ic, tspan, p; solver_kwargs=solver_kwargs, return_time=return_time
+                f,
+                ic,
+                tspan,
+                p;
+                solver_kwargs = solver_kwargs,
+                return_time = return_time,
             )
         end
     end
@@ -127,9 +154,9 @@ function calc_ode(
     ics::Array{Array{Float64,1},1},
     tspan::Tuple{Float64,Float64},
     ps::Array{NamedTuple,1};
-    solver_kwargs::NamedTuple=DEFAULT_SOLVER_KWARGS,
-    return_time::Bool=false,
-    parallel::Bool=false,
+    solver_kwargs::NamedTuple = DEFAULT_SOLVER_KWARGS,
+    return_time::Bool = false,
+    parallel::Bool = false,
 )
     if parallel
         return fetch.(
@@ -141,8 +168,8 @@ function calc_ode(
                             ic,
                             tspan,
                             p,
-                            solver_kwargs=solver_kwargs,
-                            return_time=return_time,
+                            solver_kwargs = solver_kwargs,
+                            return_time = return_time,
                         )
                     end
                 end,
@@ -157,8 +184,8 @@ function calc_ode(
                         ic,
                         tspan,
                         p;
-                        solver_kwargs=solver_kwargs,
-                        return_time=return_time,
+                        solver_kwargs = solver_kwargs,
+                        return_time = return_time,
                     )
                 end
             end,
@@ -172,21 +199,21 @@ function calc_poincare_map(
     npoints::Int,
     hyperplane::Function,
     p::Union{NamedTuple,Array{NamedTuple,1}};
-    solver_kwargs::NamedTuple=DEFAULT_SOLVER_KWARGS,
-    return_time::Bool=false,
-    parallel::Bool=false,
-    t_max::Float64=1e6,
+    solver_kwargs::NamedTuple = DEFAULT_SOLVER_KWARGS,
+    return_time::Bool = false,
+    parallel::Bool = false,
+    t_max::Float64 = 1e6,
 )
     solver_kwargs = merge(
         solver_kwargs,
         (
-            reltol=0,
-            abstol=1e-12,
-            save_everystep=false,
-            save_start=false,
-            save_end=false,
-            callback=_poincare_map_callback(hyperplane, npoints),
-            maxiters=1e32,
+            reltol = 0,
+            abstol = 1e-12,
+            save_everystep = false,
+            save_start = false,
+            save_end = false,
+            callback = _poincare_map_callback(hyperplane, npoints),
+            maxiters = 1e32,
         ),
     )
     return calc_ode(
@@ -194,9 +221,9 @@ function calc_poincare_map(
         ic,
         (0, t_max),
         p;
-        solver_kwargs=solver_kwargs,
-        return_time=return_time,
-        parallel=parallel,
+        solver_kwargs = solver_kwargs,
+        return_time = return_time,
+        parallel = parallel,
     )
 end
 

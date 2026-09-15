@@ -13,25 +13,31 @@ export point_vortex_particle_tangent_ode!
 
 @views function _gen_particle_views(u, du, nv, np)
     return (
-        particle_x=u[(2nv + 1):2:2(nv + np)],
-        particle_y=u[(2nv + 2):2:2(nv + np)],
-        particle_dx=du[(2nv + 1):2:2(nv + np)],
-        particle_dy=du[(2nv + 2):2:2(nv + np)],
+        particle_x = u[(2nv+1):2:2(nv+np)],
+        particle_y = u[(2nv+2):2:2(nv+np)],
+        particle_dx = du[(2nv+1):2:2(nv+np)],
+        particle_dy = du[(2nv+2):2:2(nv+np)],
     )
 end
 
 @views function _gen_vortex_views(u, du, nv)
     return (
-        vortex_x=u[1:2:2nv],
-        vortex_y=u[2:2:2nv],
-        vortex_dx=du[1:2:2nv],
-        vortex_dy=du[2:2:2nv],
+        vortex_x = u[1:2:2nv],
+        vortex_y = u[2:2:2nv],
+        vortex_dx = du[1:2:2nv],
+        vortex_dy = du[2:2:2nv],
     )
 end
 
 function _point_vortex_rhs!(vortex_dx, vortex_dy, vortex_x, vortex_y, omega, alpha, beta)
     compute_rhs.compute_point_vortex_rhs!(
-        vortex_dx, vortex_dy, vortex_x, vortex_y, omega, alpha, beta
+        vortex_dx,
+        vortex_dy,
+        vortex_x,
+        vortex_y,
+        omega,
+        alpha,
+        beta,
     )
     return nothing
 end
@@ -50,7 +56,13 @@ function _point_vortex_particle_rhs!(
     beta,
 )
     compute_rhs.compute_point_vortex_rhs!(
-        vortex_dx, vortex_dy, vortex_x, vortex_y, omega, alpha, beta
+        vortex_dx,
+        vortex_dy,
+        vortex_x,
+        vortex_y,
+        omega,
+        alpha,
+        beta,
     )
     compute_rhs.compute_particle_rhs!(
         particle_dx,
@@ -84,7 +96,13 @@ function _point_vortex_particle_tangent_rhs!(
     beta,
 )
     compute_rhs.compute_point_vortex_rhs!(
-        vortex_dx, vortex_dy, vortex_x, vortex_y, omega, alpha, beta
+        vortex_dx,
+        vortex_dy,
+        vortex_x,
+        vortex_y,
+        omega,
+        alpha,
+        beta,
     )
     compute_rhs.compute_particle_and_tangent_rhs!(
         particle_dx,
@@ -136,7 +154,7 @@ function point_vortex_ld_ode!(du, u, p, t)
     (omega, alpha, beta, nv, np) = p
     vortex_x, vortex_y, vortex_dx, vortex_dy = _gen_vortex_views(u, du, nv)
     particle_x, particle_y, particle_dx, particle_dy = _gen_particle_views(u, du, nv, np)
-    d_ld = @view du[(2(nv + np) + 1):(2(nv + np) + np)]
+    d_ld = @view du[(2(nv+np)+1):(2(nv+np)+np)]
 
     _point_vortex_particle_rhs!(
         vortex_dx,
@@ -161,7 +179,7 @@ function point_vortex_particle_arclength_ode!(du, u, p, t)
     (omega, alpha, beta, nv, np) = p
     (vortex_x, vortex_y, vortex_dx, vortex_dy) = _gen_vortex_views(u, du, nv)
     (particle_x, particle_y, particle_dx, particle_dy) = _gen_particle_views(u, du, nv, np)
-    d_arclength = @view du[(2(nv + np) + 1):(2(nv + np) + np)]
+    d_arclength = @view du[(2(nv+np)+1):(2(nv+np)+np)]
 
     _point_vortex_particle_rhs!(
         vortex_dx,
@@ -186,10 +204,10 @@ function point_vortex_particle_tangent_ode!(du, u, p, t)
     n = nv + np
     (vortex_x, vortex_y, vortex_dx, vortex_dy) = _gen_vortex_views(u, du, nv)
     (particle_x, particle_y, particle_dx, particle_dy) = _gen_particle_views(u, du, nv, np)
-    tangent_x = @view u[(2n + 1):2:(2n + 4np)]
-    tangent_y = @view u[(2n + 2):2:(2n + 4np)]
-    tangent_dx = @view du[(2n + 1):2:(2n + 4np)]
-    tangent_dy = @view du[(2n + 2):2:(2n + 4np)]
+    tangent_x = @view u[(2n+1):2:(2n+4np)]
+    tangent_y = @view u[(2n+2):2:(2n+4np)]
+    tangent_dx = @view du[(2n+1):2:(2n+4np)]
+    tangent_dy = @view du[(2n+2):2:(2n+4np)]
 
     _point_vortex_particle_tangent_rhs!(
         vortex_dx,
@@ -216,9 +234,9 @@ function point_vortex_particle_avg_distance_ode!(du, u, p, t)
     (omega, alpha, beta, nv, np) = p
     (vortex_x, vortex_y, vortex_dx, vortex_dy) = _gen_vortex_views(u, du, nv)
     (particle_x, particle_y, particle_dx, particle_dy) = _gen_particle_views(u, du, nv, np)
-    d_distance = @view du[(2(nv + np) + 1):(2(nv + np) + np)]
-    particle_ic_x = @view u[(2(nv + np) + np + 1):2:(2(nv + np) + np + 2np)]
-    particle_ic_y = @view u[(2(nv + np) + np + 2):2:(2(nv + np) + np + 2np)]
+    d_distance = @view du[(2(nv+np)+1):(2(nv+np)+np)]
+    particle_ic_x = @view u[(2(nv+np)+np+1):2:(2(nv+np)+np+2np)]
+    particle_ic_y = @view u[(2(nv+np)+np+2):2:(2(nv+np)+np+2np)]
 
     _point_vortex_particle_rhs!(
         vortex_dx,
@@ -234,9 +252,8 @@ function point_vortex_particle_avg_distance_ode!(du, u, p, t)
         beta,
     )
 
-    d_distance .= sqrt.(
-        (particle_x .- particle_ic_x) .^ 2 .+ (particle_y .- particle_ic_y) .^ 2
-    )
+    d_distance .=
+        sqrt.((particle_x .- particle_ic_x) .^ 2 .+ (particle_y .- particle_ic_y) .^ 2)
 
     return nothing
 end

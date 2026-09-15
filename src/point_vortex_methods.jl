@@ -24,7 +24,7 @@ function calc_vortex_solutions(
     p::NamedTuple,
     t::Array{Float64,1};
     solver_kwargs::NamedTuple,
-    parallel::Bool=false,
+    parallel::Bool = false,
 )
     (; nv) = p
 
@@ -36,10 +36,10 @@ function calc_vortex_solutions(
         sol = ode_methods.phase_trajectory(
             point_vortex_ode_rhs.point_vortex_ode!,
             ic,
-            (p..., np=0),
+            (p..., np = 0),
             t;
-            solver_kwargs=solver_kwargs,
-            parallel=false,
+            solver_kwargs = solver_kwargs,
+            parallel = false,
         )
         map(i -> sol[(2i-1):2i, :], 1:nv)
     end
@@ -47,11 +47,11 @@ function calc_vortex_solutions(
 end
 
 function calc_vortex_solutions(
-    ics::Array{Array{Tuple{Float64,Float64},1}, 1},
+    ics::Array{Array{Tuple{Float64,Float64},1},1},
     p::NamedTuple,
     t::Array{Float64,1};
     solver_kwargs::NamedTuple,
-    parallel::Bool=false,
+    parallel::Bool = false,
 )
     (; nv) = p
     !isempty(t) || throw(ArgumentError("t is empty!"))
@@ -64,10 +64,10 @@ function calc_vortex_solutions(
         sol = ode_methods.phase_trajectory(
             point_vortex_ode_rhs.point_vortex_ode!,
             ics,
-            (p..., np=0),
+            (p..., np = 0),
             t;
-            solver_kwargs=solver_kwargs,
-            parallel=parallel,
+            solver_kwargs = solver_kwargs,
+            parallel = parallel,
         )
         map(sols) do sol
             return map(i -> sol[(2i-1):2i, :], 1:nv)
@@ -81,7 +81,7 @@ function calc_vortex_solutions(
     ps::Array{NamedTuple,1},
     t::Array{Float64,1};
     solver_kwargs::NamedTuple,
-    parallel::Bool=false,
+    parallel::Bool = false,
 )
     !isempty(t) || throw(ArgumentError("t is empty!"))
 
@@ -89,7 +89,7 @@ function calc_vortex_solutions(
     ps = map(ps) do p
         (; nv) = p
         (length(ic) == nv) || throw(ArgumentError("nv != length(ic)"))
-        return collect((p..., np=0))
+        return collect((p..., np = 0))
     end
     vortex_sols = begin
         sols = ode_methods.phase_trajectory(
@@ -97,8 +97,8 @@ function calc_vortex_solutions(
             ic,
             ps,
             t;
-            solver_kwargs=solver_kwargs,
-            parallel=parallel,
+            solver_kwargs = solver_kwargs,
+            parallel = parallel,
         )
         map(sols) do sol
             return map(i -> sol[(2i-1):2i, :], 1:nv)
@@ -111,10 +111,10 @@ function calc_vortex_recurrence_plot(
     ic::Array{Tuple{Float64,Float64},1},
     p::NamedTuple,
     t::Array{Float64,1},
-    tol::Float64=1e-6;
-    axis::Array{Int,1}=[1, 2],
+    tol::Float64 = 1e-6;
+    axis::Array{Int,1} = [1, 2],
     solver_kwargs::NamedTuple,
-    parallel::Bool=false,
+    parallel::Bool = false,
 )
     (; nv, np) = p
     !isempty(t) || throw(ArgumentError("t is empty!"))
@@ -129,9 +129,9 @@ function calc_vortex_recurrence_plot(
         p,
         t,
         tol;
-        axis=axis,
-        solver_kwargs=solver_kwargs,
-        parallel=false,
+        axis = axis,
+        solver_kwargs = solver_kwargs,
+        parallel = false,
     )
 end
 
@@ -139,10 +139,10 @@ function calc_vortex_recurrence_plot(
     ic::Array{Tuple{Float64,Float64},1},
     p::NamedTuple,
     t::Array{Float64,1},
-    tol::Float64=1e-6;
-    axis::Array{Int,1}=[1, 2],
+    tol::Float64 = 1e-6;
+    axis::Array{Int,1} = [1, 2],
     solver_kwargs::NamedTuple,
-    parallel::Bool=false,
+    parallel::Bool = false,
 )
     (; nv, np) = p
 
@@ -157,9 +157,9 @@ function calc_vortex_recurrence_plot(
         p,
         t,
         tol;
-        axis=axis,
-        solver_kwargs=solver_kwargs,
-        parallel=false,
+        axis = axis,
+        solver_kwargs = solver_kwargs,
+        parallel = false,
     )
 end
 
@@ -168,10 +168,10 @@ function calc_particle_recurrence_plot(
     particle_ics::Array{Tuple{Float64,Float64},1},
     p::NamedTuple,
     t::Array{Float64,1},
-    tol::Float64=1e-6;
-    axis::Array{Int,1}=[1, 2],
+    tol::Float64 = 1e-6;
+    axis::Array{Int,1} = [1, 2],
     solver_kwargs::NamedTuple,
-    parallel::Bool=false,
+    parallel::Bool = false,
 )
     (; nv, np) = p
     ###
@@ -186,9 +186,9 @@ function calc_particle_recurrence_plot(
         p,
         t,
         tol;
-        axis=(axis .+ 2nv),
-        solver_kwargs=solver_kwargs,
-        parallel=parallel,
+        axis = (axis .+ 2nv),
+        solver_kwargs = solver_kwargs,
+        parallel = parallel,
     )
 end
 
@@ -197,10 +197,10 @@ function calc_particle_recurrence_rate(
     particle_ics::Array{Tuple{Float64,Float64},1},
     p::NamedTuple,
     t::Array{Float64},
-    tol::Float64=1e-6;
-    axis::Array{Int,1}=[1, 2],
+    tol::Float64 = 1e-6;
+    axis::Array{Int,1} = [1, 2],
     solver_kwargs::NamedTuple,
-    parallel::Bool=false,
+    parallel::Bool = false,
 )
     (; nv, np) = p
     ###
@@ -215,9 +215,9 @@ function calc_particle_recurrence_rate(
         p,
         t,
         tol;
-        axis=(axis .+ 2nv),
-        solver_kwargs=solver_kwargs,
-        parallel=parallel,
+        axis = (axis .+ 2nv),
+        solver_kwargs = solver_kwargs,
+        parallel = parallel,
     )
 end
 
@@ -226,10 +226,10 @@ function calc_vortex_poincare(
     p::NamedTuple,
     hyperplane::Function,
     n_points::Int;
-    t_max::Float64=1e6,
+    t_max::Float64 = 1e6,
     solver_kwargs::NamedTuple,
-    return_time::Bool=false,
-    parallel::Bool=false,
+    return_time::Bool = false,
+    parallel::Bool = false,
 )
     (; nv) = p
     (length(ic) == nv) || throw(ArgumentError("length(ic) != nv"))
@@ -237,13 +237,13 @@ function calc_vortex_poincare(
     return ode_methods.poincare_map(
         point_vortex_ode_rhs.point_vortex_ode!,
         ic,
-        (p..., np=0),
+        (p..., np = 0),
         hyperplane,
         n_points;
-        t_max=t_max,
-        solver_kwargs=solver_kwargs,
-        return_time=return_time,
-        parallel=false,
+        t_max = t_max,
+        solver_kwargs = solver_kwargs,
+        return_time = return_time,
+        parallel = false,
     )
 end
 
@@ -253,10 +253,10 @@ function calc_particle_poincare(
     p::NamedTuple,
     hyperplane::Function,
     n_points::Int;
-    t_max::Float64=1e6,
+    t_max::Float64 = 1e6,
     solver_kwargs::NamedTuple,
-    return_time::Bool=false,
-    parallel::Bool=false,
+    return_time::Bool = false,
+    parallel::Bool = false,
 )
     (; nv, np) = p
     ###
@@ -270,13 +270,13 @@ function calc_particle_poincare(
         p,
         hyperplane,
         n_points;
-        t_max=t_max,
-        solver_kwargs=solver_kwargs,
-        return_time=return_time,
-        parallel=parallel,
+        t_max = t_max,
+        solver_kwargs = solver_kwargs,
+        return_time = return_time,
+        parallel = parallel,
     )
     return map(sols) do sol
-        return sol[2nv+1:end, :]
+        return sol[(2nv+1):end, :]
     end
 end
 
@@ -286,7 +286,7 @@ function calc_particle_solutions(
     p::NamedTuple,
     t::Array{Float64,1};
     solver_kwargs::NamedTuple,
-    parallel::Bool=false,
+    parallel::Bool = false,
 )
     (; nv, np) = p
     (np == 1) || throw(ArgumentError("np != 1"))
@@ -300,8 +300,8 @@ function calc_particle_solutions(
             ic,
             p,
             t;
-            solver_kwargs=solver_kwargs,
-            parallel=parallel,
+            solver_kwargs = solver_kwargs,
+            parallel = parallel,
         )
         map(sols) do sol
             return sol[(2nv+1):end, :]
@@ -316,7 +316,7 @@ function calc_particle_finite_diff_ftle(
     p::NamedTuple,
     t::Float64;
     solver_kwargs::NamedTuple,
-    parallel::Bool=false,
+    parallel::Bool = false,
 )
     (; nv, np) = p
     ##
@@ -329,8 +329,8 @@ function calc_particle_finite_diff_ftle(
         ics,
         p,
         t;
-        solver_kwargs=solver_kwargs,
-        sol_axis=[1, 2] .+ 2nv,
+        solver_kwargs = solver_kwargs,
+        sol_axis = [1, 2] .+ 2nv,
     )
 end
 
@@ -340,7 +340,7 @@ function calc_particle_ld(
     p::NamedTuple,
     tau::Float64;
     solver_kwargs::NamedTuple,
-    parallel::Bool=false,
+    parallel::Bool = false,
 )
     (; nv, np) = p
     ###
@@ -348,19 +348,18 @@ function calc_particle_ld(
     (length(vortex_ics) == nv) || throw(ArgumentError("length(ic) != nv"))
     ###
     ics = _make_ics_for_ode(vortex_ics, particle_ics)
-    _one_side_ld(tau) =
-        map(
-            ode_methods.phase_trajectory(
-                point_vortex_ode_rhs.point_vortex_particle_ld_ode!,
-                ics,
-                p,
-                [tau];
-                solver_kwargs=solver_kwargs,
-                parallel=parallel,
-            ),
-        ) do sol
-            return sol[(2(nv+np)+1):(2(nv+np)+np), :]
-        end
+    _one_side_ld(tau) = map(
+        ode_methods.phase_trajectory(
+            point_vortex_ode_rhs.point_vortex_particle_ld_ode!,
+            ics,
+            p,
+            [tau];
+            solver_kwargs = solver_kwargs,
+            parallel = parallel,
+        ),
+    ) do sol
+        return sol[(2(nv+np)+1):(2(nv+np)+np), :]
+    end
     ld_forward = _one_side_ld(tau)
     ld_backward = _one_side_ld(-tau)
     return ld_forward .+ ld_backward
@@ -372,10 +371,15 @@ function calc_particle_distance(
     p::NamedTuple,
     t::Float64;
     solver_kwargs::NamedTuple,
-    parallel::Bool=false,
+    parallel::Bool = false,
 )
     sols = calc_particle_solutions(
-        vortex_ics, particle_ics, p, [0, t]; solver_kwargs=solver_kwargs, parallel=parallel
+        vortex_ics,
+        particle_ics,
+        p,
+        [0, t];
+        solver_kwargs = solver_kwargs,
+        parallel = parallel,
     )
     dist = map(sols) do sol
         x = eachcol(sol)
@@ -390,7 +394,7 @@ function calc_particle_arclength(
     p::NamedTuple,
     t::Float64;
     solver_kwargs::NamedTuple,
-    parallel::Bool=false,
+    parallel::Bool = false,
 )
     (; np) = p
     ###
@@ -403,8 +407,8 @@ function calc_particle_arclength(
         ics,
         [t],
         p;
-        solver_kwargs=solver_kwargs,
-        parallel=parallel,
+        solver_kwargs = solver_kwargs,
+        parallel = parallel,
     )
     arclengths = map(sol -> sol[end], sols)
     return arclengths
@@ -416,13 +420,23 @@ function calc_particle_distance_arclength_ratio(
     p::NamedTuple,
     t::Float64;
     solver_kwargs::NamedTuple,
-    parallel::Bool=false,
+    parallel::Bool = false,
 )
     dists = calc_particle_distance(
-        vortex_ics, particle_ics, p, t; solver_kwargs=solver_kwargs, parallel=parallel
+        vortex_ics,
+        particle_ics,
+        p,
+        t;
+        solver_kwargs = solver_kwargs,
+        parallel = parallel,
     )
     arclengths = calc_particle_arclength(
-        vortex_ics, particle_ics, p, t; solver_kwargs=solver_kwargs, parallel=parallel
+        vortex_ics,
+        particle_ics,
+        p,
+        t;
+        solver_kwargs = solver_kwargs,
+        parallel = parallel,
     )
     ratios = map(zip(dists, arclengths)) do (x, y)
         return y != 0 ? x / y : 1
@@ -436,7 +450,7 @@ function calc_particle_average_distance(
     p::NamedTuple,
     t::Float64;
     solver_kwargs::NamedTuple,
-    parallel::Bool=false,
+    parallel::Bool = false,
 )
     (; nv, np) = p
     ###
@@ -450,8 +464,8 @@ function calc_particle_average_distance(
         ics,
         [t],
         p;
-        solver_kwargs=solver_kwargs,
-        parallel=parallel,
+        solver_kwargs = solver_kwargs,
+        parallel = parallel,
     )
     avg_distance = map(sol -> sol[end] / t, sols)
     return avg_distance
