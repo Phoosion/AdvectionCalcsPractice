@@ -2,8 +2,8 @@ module point_vortex_methods
 
 using Printf: Printf
 
-include("ode_methods.jl")
-include("point_vortex_ode_rhs.jl")
+include("./ode_methods/ode_methods.jl")
+include("./rhs/point_vortex_ode_rhs.jl")
 
 # using .ode_methods: ode_methods
 # using .point_vortex_ode_rhs: point_vortex_ode_rhs

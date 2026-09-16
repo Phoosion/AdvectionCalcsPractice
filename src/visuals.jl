@@ -2,6 +2,7 @@ using CairoMakie: CairoMakie
 using LaTeXStrings
 
 const LINE_WIDTH = 0.67
+const DPI_MULTIPLIER = 16
 const DEFAULT_THEME = merge(
     CairoMakie.theme_latexfonts(),
     CairoMakie.Theme(;
@@ -15,7 +16,7 @@ const DEFAULT_THEME = merge(
             ylabelrotation = 0,
             xticks = CairoMakie.WilkinsonTicks(5; k_min = 3, k_max = 7),
             yticks = CairoMakie.WilkinsonTicks(5; k_min = 3, k_max = 7),
-            # aspect=DataAspect(),
+            #             aspect = CairoMakie.DataAspect(),
             aspect = CairoMakie.AxisAspect(1),
             spinewidth = LINE_WIDTH,
             xtickwidth = LINE_WIDTH,
@@ -52,34 +53,42 @@ const DEFAULT_THEME = merge(
     ),
 )
 
+function _DEFAULT_TRAJECTORY_TITLE(solution::PointVortexSolution)
+    parameters = solution.initial_parameters
+    #     t = parameters.timesteps
+    (; omega, alpha, beta) = parameters.parameters
+    #     return (
+    #         join([
+    #             "\\omega_{$(i)} \\approx $(round(omega[i], digits=2)),\\ " for
+    #             i in eachindex(omega)
+    #         ]) * "\\quad \\delta = $(round(parameters.vortex_ic[2]))"
+    #     )
+    return "\\quad \\delta = $(round(parameters.vortex_ic[2][2]; digits=3))"
+end
+
 function _draw_axis_with_vortex_trajectories!(
     pos::CairoMakie.GridPosition,
     solution::PointVortexSolution;
     limits::NTuple{4,Float64} = (-3.0, 6.0, -3.0, 3.0),
-    title::String = "",
+    title_callback::Function = _DEFAULT_TRAJECTORY_TITLE,
 )
     sols = solution.vortex_solutions
     parameters = solution.initial_parameters
     #     t = parameters.timesteps
     (; omega, alpha, beta) = parameters.parameters
-    title = (
-        isempty(title) ?
-        join([
-            "\\omega_{$(i)} \\approx $(round(omega[i], digits=2)),\\ " for
-            i in eachindex(omega)
-        ]) : title
-    )
+    title = title_callback(solution)
+    (title isa String) || throw(ArgumentError("title_callback: sol -> string"))
     ax = CairoMakie.Axis(
         pos;
         xlabel = L"x",
         ylabel = L"y",
         limits = limits,
-        aspect = CairoMakie.DataAspect(),
+        #         aspect = CairoMakie.DataAspect(),
         title = LaTeXString(title),
     )
-    #       CairoMakie.hidedecorations!(ax)
+    #     CairoMakie.hidedecorations!(ax)
     _draw_vortex_trajectories!(ax, sols)
-    _connect_vortices_by_line!(ax, sols, 4)
+    _connect_vortices_by_line!(ax, sols, 16)
     return nothing
 end
 
@@ -141,25 +150,29 @@ function _connect_vortices_by_line!(axis, solutions::Vector{Matrix{Float64}}, nu
 end
 
 function _figure_config!(fig::CairoMakie.Figure)
-    CairoMakie.trim!(fig.layout)
     CairoMakie.rowgap!(fig.layout, 4)
     CairoMakie.colgap!(fig.layout, 4)
+    CairoMakie.trim!(fig.layout)
     CairoMakie.resize_to_layout!(fig)
     return nothing
 end
 
 function visualize(
     solution::PointVortexSolution;
-    outputfile = "",
-    title = "",
+    outputfile::String = "",
+    title_callback::Function = _DEFAULT_TRAJECTORY_TITLE,
     axis_config = (;),
 )
     CairoMakie.with_theme(DEFAULT_THEME) do
         fig = CairoMakie.Figure()
-        _draw_axis_with_vortex_trajectories!(fig[1, 1], solution)
+        _draw_axis_with_vortex_trajectories!(
+            fig[1, 1],
+            solution,
+            title_callback = title_callback,
+        )
         _figure_config!(fig)
         if !isempty(outputfile)
-            CairoMakie.save(outputfile, fig, px_per_unit = 4)
+            CairoMakie.save(outputfile, fig, px_per_unit = DPI_MULTIPLIER)
         end
         return fig
     end
@@ -170,8 +183,8 @@ end
 function visualize(
     solutions::Vector{PointVortexSolution},
     ncols::Int;
-    outputfile = "",
-    title = "",
+    outputfile::String = "",
+    title_callback::Function = _DEFAULT_TRAJECTORY_TITLE,
     axis_config = (;),
 )
     fig_index = map(eachindex(solutions) .- 1) do k
@@ -182,10 +195,12 @@ function visualize(
         foreach(enumerate(solutions)) do (k, solution)
             i, j = fig_index[k]
             _draw_axis_with_vortex_trajectories!(fig[i, j], solution)
+            CairoMakie.rowsize!(fig.layout, i, CairoMakie.Aspect(1, 1))
+            #             CairoMakie.colsize!(fig.layout, j, CairoMakie.Relative(1 / ncols))
         end
         _figure_config!(fig)
         if !isempty(outputfile)
-            CairoMakie.save(outputfile, fig, px_per_unit = 4)
+            CairoMakie.save(outputfile, fig, px_per_unit = DPI_MULTIPLIER)
         end
         return fig
     end
