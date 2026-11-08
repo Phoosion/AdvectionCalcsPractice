@@ -14,10 +14,10 @@ function createcircle(xc, yc, r, n)
     return collect(zip(x, y))
 end
 
-function uniform_square(a, b, c, d, n)
-    d = product_distribution((x = Uniform(a, b), y = Uniform(c, d)))
-    return values.(rand(d, n * n))
-end
+# function uniform_square(a, b, c, d, n)
+#     d = product_distribution((x = Uniform(a, b), y = Uniform(c, d)))
+#     return values.(rand(d, n * n))
+# end
 
 function condition(x, epsilon, vortex_ic)
     return all(map(vx -> LinearAlgebra.norm(x .- vx) > epsilon, vortex_ic))

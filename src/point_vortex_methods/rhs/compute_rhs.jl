@@ -5,19 +5,19 @@ module compute_rhs
 # export compute_tangent_rhs
 # export compute_particle_and_tangent_rhs
 
-function _delta(x, y)
+function _delta(x::SubArray{Float64}, y::SubArray{Float64})
     return x .- y'
 end
 
-function _delta(x)
+function _delta(x::SubArray{Float64})
     return x .- x'
 end
 
 function compute_point_vortex_rhs!(
-    vortex_dx,
-    vortex_dy,
-    vortex_x,
-    vortex_y,
+    vortex_dx::SubArray{Float64},
+    vortex_dy::SubArray{Float64},
+    vortex_x::SubArray{Float64},
+    vortex_y::SubArray{Float64},
     omega,
     alpha,
     beta,
@@ -34,12 +34,12 @@ function compute_point_vortex_rhs!(
 end
 
 function compute_particle_rhs!(
-    particle_dx,
-    particle_dy,
-    particle_x,
-    particle_y,
-    vortex_x,
-    vortex_y,
+    particle_dx::SubArray{Float64},
+    particle_dy::SubArray{Float64},
+    particle_x::SubArray{Float64},
+    particle_y::SubArray{Float64},
+    vortex_x::SubArray{Float64},
+    vortex_y::SubArray{Float64},
     omega,
     alpha,
     beta,
@@ -56,37 +56,37 @@ function compute_particle_rhs!(
 end
 
 function compute_tangent_rhs!(
-    tangent_dx,
-    tangent_dy,
-    tangent_x,
-    tangent_y,
-    particle_dxdx,
-    particle_dxdy,
-    particle_dydx,
-    particle_dydy,
+    tangent_dx::SubArray{Float64},
+    tangent_dy::SubArray{Float64},
+    tangent_x::SubArray{Float64},
+    tangent_y::SubArray{Float64},
+    particle_dxdx::Vector{Float64},
+    particle_dxdy::Vector{Float64},
+    particle_dydx::Vector{Float64},
+    particle_dydy::Vector{Float64},
 )
     tangent_index = collect(eachindex(tangent_dx))
     particle_index = div.(tangent_index .- 1, 2) .+ 1
     tangent_dx .=
         particle_dxdx[particle_index] .* tangent_x .+
-        particle_dxdy[particle_index] .* tangent_y
+            particle_dxdy[particle_index] .* tangent_y
     tangent_dy .=
         particle_dydx[particle_index] .* tangent_x .+
-        particle_dydy[particle_index] .* tangent_y
+            particle_dydy[particle_index] .* tangent_y
     return nothing
 end
 
 function compute_particle_and_tangent_rhs!(
-    particle_dx,
-    particle_dy,
-    particle_x,
-    particle_y,
-    tangent_dx,
-    tangent_dy,
-    tangent_x,
-    tangent_y,
-    vortex_x,
-    vortex_y,
+    particle_dx::SubArray{Float64},
+    particle_dy::SubArray{Float64},
+    particle_x::SubArray{Float64},
+    particle_y::SubArray{Float64},
+    tangent_dx::SubArray{Float64},
+    tangent_dy::SubArray{Float64},
+    tangent_x::SubArray{Float64},
+    tangent_y::SubArray{Float64},
+    vortex_x::SubArray{Float64},
+    vortex_y::SubArray{Float64},
     omega,
     alpha,
     beta,
@@ -103,10 +103,8 @@ function compute_particle_and_tangent_rhs!(
 
     particle_dxdx = 2R .* (delta_x .* delta_y .* inv_r_sqr .^ 2) * omega
     particle_dydy = -particle_dxdx
-    particle_dxdy =
-        -R .* (inv_r_sqr .* (1 .- 2 .* delta_y .^ 2 .* inv_r_sqr)) * omega .+ flow_x_dy
-    particle_dydx =
-        R .* (inv_r_sqr .* (1 .- 2 .* delta_x .^ 2 .* inv_r_sqr)) * omega .+ flow_y_dx
+    particle_dxdy = -R .* (inv_r_sqr .* (1 .- 2 .* delta_y .^ 2 .* inv_r_sqr)) * omega .+ flow_x_dy
+    particle_dydx = R .* (inv_r_sqr .* (1 .- 2 .* delta_x .^ 2 .* inv_r_sqr)) * omega .+ flow_y_dx
 
     particle_dx .= -R .* (delta_y .* inv_r_sqr) * omega .+ flow_x
     particle_dy .= R .* (delta_x .* inv_r_sqr) * omega .+ flow_y

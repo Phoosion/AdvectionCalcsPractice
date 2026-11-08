@@ -11,25 +11,38 @@ export point_vortex_particle_ld_ode!
 export point_vortex_particle_avg_distance_ode!
 export point_vortex_particle_tangent_ode!
 
-@views function _gen_particle_views(u, du, nv, np)
+@views function _gen_particle_views(
+    u::Vector{Float64},
+    du::Vector{Float64},
+    nv::Int,
+    np::Int
+)
     return (
-        particle_x = u[(2nv+1):2:2(nv+np)],
-        particle_y = u[(2nv+2):2:2(nv+np)],
-        particle_dx = du[(2nv+1):2:2(nv+np)],
-        particle_dy = du[(2nv+2):2:2(nv+np)],
+        particle_x=u[(2nv+1):2:2(nv+np)],
+        particle_y=u[(2nv+2):2:2(nv+np)],
+        particle_dx=du[(2nv+1):2:2(nv+np)],
+        particle_dy=du[(2nv+2):2:2(nv+np)],
     )
 end
 
-@views function _gen_vortex_views(u, du, nv)
+@views function _gen_vortex_views(u::Vector{Float64}, du::Vector{Float64}, nv::Int)
     return (
-        vortex_x = u[1:2:2nv],
-        vortex_y = u[2:2:2nv],
-        vortex_dx = du[1:2:2nv],
-        vortex_dy = du[2:2:2nv],
+        vortex_x=u[1:2:2nv],
+        vortex_y=u[2:2:2nv],
+        vortex_dx=du[1:2:2nv],
+        vortex_dy=du[2:2:2nv],
     )
 end
 
-function _point_vortex_rhs!(vortex_dx, vortex_dy, vortex_x, vortex_y, omega, alpha, beta)
+function _point_vortex_rhs!(
+    vortex_dx::SubArray{Float64},
+    vortex_dy::SubArray{Float64},
+    vortex_x::SubArray{Float64},
+    vortex_y::SubArray{Float64},
+    omega,
+    alpha,
+    beta
+)
     compute_rhs.compute_point_vortex_rhs!(
         vortex_dx,
         vortex_dy,
@@ -43,14 +56,14 @@ function _point_vortex_rhs!(vortex_dx, vortex_dy, vortex_x, vortex_y, omega, alp
 end
 
 function _point_vortex_particle_rhs!(
-    vortex_dx,
-    vortex_dy,
-    particle_dx,
-    particle_dy,
-    vortex_x,
-    vortex_y,
-    particle_x,
-    particle_y,
+    vortex_dx::SubArray{Float64},
+    vortex_dy::SubArray{Float64},
+    particle_dx::SubArray{Float64},
+    particle_dy::SubArray{Float64},
+    vortex_x::SubArray{Float64},
+    vortex_y::SubArray{Float64},
+    particle_x::SubArray{Float64},
+    particle_y::SubArray{Float64},
     omega,
     alpha,
     beta,
@@ -79,18 +92,18 @@ function _point_vortex_particle_rhs!(
 end
 
 function _point_vortex_particle_tangent_rhs!(
-    vortex_dx,
-    vortex_dy,
-    particle_dx,
-    particle_dy,
-    vortex_x,
-    vortex_y,
-    particle_x,
-    particle_y,
-    tangent_dx,
-    tangent_dy,
-    tangent_x,
-    tangent_y,
+    vortex_dx::SubArray{Float64},
+    vortex_dy::SubArray{Float64},
+    particle_dx::SubArray{Float64},
+    particle_dy::SubArray{Float64},
+    vortex_x::SubArray{Float64},
+    vortex_y::SubArray{Float64},
+    particle_x::SubArray{Float64},
+    particle_y::SubArray{Float64},
+    tangent_dx::SubArray{Float64},
+    tangent_dy::SubArray{Float64},
+    tangent_x::SubArray{Float64},
+    tangent_y::SubArray{Float64},
     omega,
     alpha,
     beta,
@@ -150,7 +163,7 @@ function point_vortex_particle_ode!(du, u, p, t)
     return nothing
 end
 
-function point_vortex_ld_ode!(du, u, p, t)
+function point_vortex_particle_ld_ode!(du, u, p, t)
     (omega, alpha, beta, nv, np) = p
     vortex_x, vortex_y, vortex_dx, vortex_dy = _gen_vortex_views(u, du, nv)
     particle_x, particle_y, particle_dx, particle_dy = _gen_particle_views(u, du, nv, np)
