@@ -41,22 +41,50 @@ end
 
 function poincare_map(
     f::Function,
+    ic::Vector{Vector{Float64}},
+    p::NamedTuple,
+    hyperplane::Function,
+    n_points::Int;
+    n_transient::Int=0,
+    t_max::Float64=1e6,
+    solver_kwargs::NamedTuple=ode_calc.DIFF_EQ_DEFAULT_SOLVER_KWARGS,
+    return_time::Bool=false,
+)
+    return map(ode_calc.calc_poincare_map(
+        f,
+        ic,
+        n_points+n_transient,
+        hyperplane,
+        p;
+        solver_kwargs=solver_kwargs,
+        return_time=return_time,
+        t_max=t_max,
+    )) do sol
+        return sol[:, (1+n_transient):end]
+    end
+end
+
+function poincare_map(
+    f::Function,
     ic::Vector{Float64},
     p::NamedTuple,
     hyperplane::Function,
-    npoints::Int;
+    n_points::Int;
+    n_transient::Int=0,
+    t_max::Float64=1e6,
     solver_kwargs::NamedTuple=ode_calc.DIFF_EQ_DEFAULT_SOLVER_KWARGS,
     return_time::Bool=false,
 )
     return ode_calc.calc_poincare_map(
         f,
         ic,
-        npoints,
+        n_points+n_transient,
         hyperplane,
         p;
         solver_kwargs=solver_kwargs,
         return_time=return_time,
-    )
+        t_max=t_max,
+    )[:, (1+n_transient):end]
 end
 
 

@@ -19,14 +19,14 @@ end
 @kwdef mutable struct PointVortexODEParameters
     vortex_ic::Vector{Tuple{Float64,Float64}}
     timesteps::Vector{Float64}
-    parameters::@NamedTuple{omega::Vector{Float64}, alpha::Float64, beta::Float64}
+    parameters::NamedTuple
 end
 
 @kwdef mutable struct PointVortexParticleODEParameters
     vortex_ic::Vector{Tuple{Float64,Float64}}
     particle_ic::Vector{Tuple{Float64,Float64}}
     timesteps::Vector{Float64}
-    parameters::@NamedTuple{omega::Vector{Float64}, alpha::Float64, beta::Float64}
+    parameters::NamedTuple
 end
 
 

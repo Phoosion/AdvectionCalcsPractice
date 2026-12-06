@@ -1,10 +1,12 @@
+using LinearAlgebra: LinearAlgebra
+
 function creategrid(xmin, xmax, ymin, ymax, nx, ny)
     return Iterators.product(
-               collect(range(xmin, xmax, length = nx)),
-               collect(range(ymin, ymax, length = ny)),
-           ) |>
-           collect |>
-           vec
+            collect(range(xmin, xmax, length=nx)),
+            collect(range(ymin, ymax, length=ny)),
+        ) |>
+        collect |>
+        vec
 end
 
 function createcircle(xc, yc, r, n)
@@ -19,8 +21,8 @@ end
 #     return values.(rand(d, n * n))
 # end
 
-function condition(x, epsilon, vortex_ic)
-    return all(map(vx -> LinearAlgebra.norm(x .- vx) > epsilon, vortex_ic))
+function condition(epsilon, vortex_ic)
+    return x -> all(map(vx -> LinearAlgebra.norm(x .- vx) > epsilon, vortex_ic))
 end
 
 function polars(r, t)

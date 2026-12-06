@@ -3,7 +3,7 @@ function _make_ode_parameters(ode_system_parameters::PointVortexParticleODEParam
     return (
         ode_system_parameters.parameters...,
         nv=length(ode_system_parameters.vortex_ic),
-        np=1,
+        np=length(ode_system_parameters.particle_ic),
     )
 end
 
@@ -36,16 +36,47 @@ function particle_poincare(
     ode_parameters::PointVortexParticleODEParameters,
     hyperplane::Function,
     n_points::Int;
-    t_max::Float64=1e6,
+    n_transient::Int=0,
+    t_max::Float64=1e10,
     solver_kwargs::NamedTuple,
     return_time::Bool=false
 )
     solution = point_vortex_methods.calc_particle_poincare(
         ode_parameters.vortex_ic,
         ode_parameters.particle_ic,
-        _make_ode_parameters(ode_parameters);
+        _make_ode_parameters(ode_parameters),
+        hyperplane,
+        n_points;
+        n_transient=n_transient,
+        t_max=t_max,
+        solver_kwargs=solver_kwargs,
+        return_time=return_time,
+    )
+    return ParticlePoincareMapSolution(;
+        initial_parameters=ode_parameters,
+        poincare_maps=solution,
         hyperplane=hyperplane,
         n_points=n_points,
+    )
+end
+
+
+function particle_poincare_wrt_vortex(
+    ode_parameters::PointVortexParticleODEParameters,
+    hyperplane::Function,
+    n_points::Int;
+    n_transient::Int=0,
+    t_max::Float64=1e10,
+    solver_kwargs::NamedTuple,
+    return_time::Bool=false
+)
+    solution = point_vortex_methods.calc_particle_poincare_wrt_vortex(
+        ode_parameters.vortex_ic,
+        ode_parameters.particle_ic,
+        _make_ode_parameters(ode_parameters),
+        hyperplane,
+        n_points;
+        n_transient=n_transient,
         t_max=t_max,
         solver_kwargs=solver_kwargs,
         return_time=return_time,

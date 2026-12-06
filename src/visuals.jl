@@ -54,7 +54,7 @@ const DEFAULT_THEME = merge(
     ),
 )
 
-function _DEFAULT_TRAJECTORY_TITLE(
+function _DEFAULT_TITLE(
     sol_params::Union{PointVortexODEParameters,PointVortexParticleODEParameters},
 )
     #     t = parameters.timesteps
@@ -68,12 +68,27 @@ function _DEFAULT_TRAJECTORY_TITLE(
     return "\\delta = $(round(sol_params.vortex_ic[2][2]; digits=3)),\\quad t = $(round(sol_params.timesteps[end]; digits=3))"
 end
 
+function _DEFAULT_MAP_TITLE(
+    sol_params::Union{PointVortexODEParameters,PointVortexParticleODEParameters},
+)
+    #     t = parameters.timesteps
+    # (; omega, alpha, beta) = sol_params.parameters
+    #     return (
+    #         join([
+    #             "\\omega_{$(i)} \\approx $(round(omega[i], digits=2)),\\ " for
+    #             i in eachindex(omega)
+    #         ]) * "\\quad \\delta = $(round(parameters.vortex_ic[2]))"
+    #     )
+    return "\\delta = $(round(sol_params.vortex_ic[2][2]; digits=3))"
+end
+
 function _draw_axis_with_vortex_trajectories!(
     pos::CairoMakie.GridPosition,
     solution::PointVortexSolution;
-    title_callback::Function=_DEFAULT_TRAJECTORY_TITLE,
+    title_callback::Function=_DEFAULT_TITLE,
     axis_config::NamedTuple=(;),
     hide_decorations::Bool=false,
+    limits=(-3, 3, -3, 3),
 )
     sols = solution.vortex_solutions
     parameters = solution.initial_parameters
@@ -101,7 +116,7 @@ end
 function _draw_axis_with_vortex_and_particle_trajectories!(
     pos::CairoMakie.GridPosition,
     solution::PointVortexParticleSolution;
-    title_callback::Function=_DEFAULT_TRAJECTORY_TITLE,
+    title_callback::Function=_DEFAULT_TITLE,
     axis_config::NamedTuple=(;),
     hide_decorations::Bool=false,
 )
@@ -168,7 +183,7 @@ end
 function _draw_axis_with_scalar_field!(
     pos::CairoMakie.GridPosition,
     solution::ScalarFieldUnionType;
-    title_callback::Function=_DEFAULT_TRAJECTORY_TITLE,
+    title_callback::Function=_DEFAULT_TITLE,
     axis_config::NamedTuple=(;),
     hide_decorations::Bool=false,
     colormap=ColorSchemes.viridis
@@ -281,10 +296,48 @@ function _figure_config!(fig::CairoMakie.Figure)
     return nothing
 end
 
+function _draw_poincare_map!(ax, sol::Matrix{Float64})
+    CairoMakie.scatter!(ax, sol[1, :], sol[2, :], markersize=1, alpha=0.67)
+    return nothing
+end
+
+
+function _draw_axis_with_poincare_map!(
+    pos::CairoMakie.GridPosition,
+    solution::ParticlePoincareMapSolution;
+    title_callback::Function=_DEFAULT_MAP_TITLE,
+    axis_config::NamedTuple=(;),
+    hide_decorations::Bool=false,
+    limits=(-3, 3, -3, 3)
+)
+    sols = solution.poincare_maps
+    parameters = solution.initial_parameters
+    #     t = parameters.timesteps
+    # (; omega, alpha, beta) = parameters.parameters
+    title = title_callback(parameters)
+    (title isa String) || throw(ArgumentError("title_callback: sol_params -> string"))
+    ax = CairoMakie.Axis(
+        pos;
+        xlabel=L"x",
+        ylabel=L"y",
+        limits=limits,
+        #         aspect = CairoMakie.DataAspect(),
+        title=LaTeXString(title),
+        axis_config...,
+    )
+    if hide_decorations
+        CairoMakie.hidedecorations!(ax)
+    end
+    foreach(sols) do sol
+        _draw_poincare_map!(ax, sol)
+    end
+    return nothing
+end
+
 function visualize(
     solution::PointVortexSolution;
     outputfile::String="",
-    title_callback::Function=_DEFAULT_TRAJECTORY_TITLE,
+    title_callback::Function=_DEFAULT_TITLE,
     axis_config::NamedTuple=(;),
     hide_decorations::Bool=false,
 )
@@ -306,10 +359,67 @@ function visualize(
 end
 
 function visualize(
+    solution::ParticlePoincareMapSolution;
+    outputfile::String="",
+    title_callback::Function=_DEFAULT_MAP_TITLE,
+    axis_config::NamedTuple=(;),
+    hide_decorations::Bool=false,
+)
+    CairoMakie.with_theme(DEFAULT_THEME) do
+        fig = CairoMakie.Figure()
+        _draw_axis_with_poincare_map!(
+            fig[1, 1],
+            solution,
+            title_callback=title_callback,
+            axis_config=axis_config,
+            hide_decorations=hide_decorations
+        )
+        _figure_config!(fig)
+        if !isempty(outputfile)
+            CairoMakie.save(outputfile, fig, px_per_unit=DPI_MULTIPLIER)
+        end
+        return fig
+    end
+end
+
+function visualize(
+    solutions::Vector{ParticlePoincareMapSolution},
+    ncols::Int=2;
+    outputfile::String="",
+    title_callback::Function=_DEFAULT_MAP_TITLE,
+    axis_config::NamedTuple=(;),
+    hide_decorations::Bool=false,
+)
+    fig_index = map(eachindex(solutions) .- 1) do k
+        return (div(k, ncols), mod(k, ncols)) .+ 1
+    end
+    CairoMakie.with_theme(DEFAULT_THEME) do
+        fig = CairoMakie.Figure()
+        foreach(enumerate(solutions)) do (k, solution)
+            i, j = fig_index[k]
+            _draw_axis_with_poincare_map!(
+                fig[i, j],
+                solution,
+                title_callback=title_callback,
+                axis_config=axis_config,
+                hide_decorations=hide_decorations
+            )
+            CairoMakie.rowsize!(fig.layout, i, CairoMakie.Aspect(1, 1))
+            #             CairoMakie.colsize!(fig.layout, j, CairoMakie.Relative(1 / ncols))
+        end
+        _figure_config!(fig)
+        if !isempty(outputfile)
+            CairoMakie.save(outputfile, fig, px_per_unit=DPI_MULTIPLIER)
+        end
+        return fig
+    end
+end
+
+function visualize(
     solutions::Vector{PointVortexSolution},
     ncols::Int=2;
     outputfile::String="",
-    title_callback::Function=_DEFAULT_TRAJECTORY_TITLE,
+    title_callback::Function=_DEFAULT_TITLE,
     axis_config::NamedTuple=(;),
     hide_decorations::Bool=false,
 )
@@ -341,7 +451,7 @@ end
 function visualize(
     solution::PointVortexParticleSolution;
     outputfile::String="",
-    title_callback::Function=_DEFAULT_TRAJECTORY_TITLE,
+    title_callback::Function=_DEFAULT_TITLE,
     axis_config::NamedTuple=(;),
     hide_decorations::Bool=false,
 )
@@ -368,7 +478,7 @@ function visualize(
     solutions::Vector{PointVortexParticleSolution},
     ncols::Int=2;
     outputfile::String="",
-    title_callback::Function=_DEFAULT_TRAJECTORY_TITLE,
+    title_callback::Function=_DEFAULT_TITLE,
     axis_config::NamedTuple=(;),
     hide_decorations::Bool=false,
 )
@@ -402,7 +512,7 @@ end
 function visualize(
     solution::ScalarFieldUnionType;
     outputfile::String="",
-    title_callback::Function=_DEFAULT_TRAJECTORY_TITLE,
+    title_callback::Function=_DEFAULT_TITLE,
     axis_config::NamedTuple=(;),
     hide_decorations::Bool=false,
     colormap=ColorSchemes.viridis
@@ -430,13 +540,13 @@ end
 
 
 function visualize(
-    solutions::Vector{<:ScalarFieldUnionType},
+    solutions::Union{Vector{<:ScalarFieldUnionType},Vector{Any}},
     ncols::Int=2;
     outputfile::String="",
-    title_callback::Function=_DEFAULT_TRAJECTORY_TITLE,
+    title_callback::Function=_DEFAULT_TITLE,
     axis_config::NamedTuple=(;),
     hide_decorations::Bool=false,
-    colormap=ColorSchemes.viridis
+    colormap=ColorSchemes.turbo
 )
     fig_index = map(eachindex(solutions) .- 1) do k
         return (div(k, ncols), mod(k, ncols)) .+ 1
