@@ -3,12 +3,11 @@ using ColorSchemes
 using LaTeXStrings
 
 const LINE_WIDTH = 0.67
-const DPI_MULTIPLIER = 18
+const SAVE_PX_PER_UNIT = 18
 const DEFAULT_THEME = merge(
     CairoMakie.theme_latexfonts(),
     CairoMakie.Theme(;
         backgroundcolor=:white,
-        # fontsize=12,
         Figure=(backgroundcolor=:transparent, figure_padding=4),
         GridLayout=(alignmode=CairoMakie.Outside(),),
         Legend=(framewidth=LINE_WIDTH,),
@@ -17,7 +16,6 @@ const DEFAULT_THEME = merge(
             ylabelrotation=0,
             xticks=CairoMakie.WilkinsonTicks(5; k_min=3, k_max=7),
             yticks=CairoMakie.WilkinsonTicks(5; k_min=3, k_max=7),
-            #             aspect = CairoMakie.DataAspect(),
             aspect=CairoMakie.AxisAspect(1),
             spinewidth=LINE_WIDTH,
             xtickwidth=LINE_WIDTH,
@@ -30,12 +28,8 @@ const DEFAULT_THEME = merge(
             yminorgridvisible=false,
             xlabelfont=:italic,
             ylabelfont=:italic,
-            # xlabelpadding=2,
-            # ylabelpadding=2,
             xminorticksvisible=true,
             yminorticksvisible=true,
-            # yautolimitmargin=(1.05, 1.05),
-            # xautolimitmargin=(1.05, 1.05),
             titlealign=:left,
             alignmode=CairoMakie.Inside(),
         ),
@@ -45,41 +39,143 @@ const DEFAULT_THEME = merge(
             labelrotation=0,
             spinewidth=LINE_WIDTH,
             tickwidth=LINE_WIDTH,
-            # valign=:bottom,
             alignmode=CairoMakie.Inside(),
-            # tickformat="{:.2f}"
         ),
         text=(font=:italic, fontsize=32, alpha=0.66, overdraw=true),
         lines=(linewidth=LINE_WIDTH / 2,),
     ),
 )
 
-function _DEFAULT_TITLE(
-    sol_params::Union{PointVortexODEParameters,PointVortexParticleODEParameters},
-)
-    #     t = parameters.timesteps
-    # (; omega, alpha, beta) = sol_params.parameters
-    #     return (
-    #         join([
-    #             "\\omega_{$(i)} \\approx $(round(omega[i], digits=2)),\\ " for
-    #             i in eachindex(omega)
-    #         ]) * "\\quad \\delta = $(round(parameters.vortex_ic[2]))"
-    #     )
-    return "\\delta = $(round(sol_params.vortex_ic[2][2]; digits=3)),\\quad t = $(round(sol_params.timesteps[end]; digits=3))"
+# --- titles -----------------------------------------------------------------
+
+"""
+    _DEFAULT_TITLE(sol_params) -> String
+
+Default title for trajectory plots. Uses `sol_params.vortex_ic[2][2]` and
+`sol_params.timesteps[end]`; relies on those fields being present in the
+parameter object (no type restriction).
+"""
+function _DEFAULT_TITLE(sol_params)
+    delta = round(sol_params.vortex_ic[2][2]; digits=3)
+    t_end = round(sol_params.timesteps[end]; digits=3)
+    return "\\delta = $(delta),\\quad t = $(t_end)"
 end
 
-function _DEFAULT_MAP_TITLE(
-    sol_params::Union{PointVortexODEParameters,PointVortexParticleODEParameters},
+"""
+    _DEFAULT_MAP_TITLE(sol_params) -> String
+
+Default title for Poincaré-map plots. Uses only `sol_params.vortex_ic[2][2]`.
+"""
+function _DEFAULT_MAP_TITLE(sol_params)
+    delta = round(sol_params.vortex_ic[2][2]; digits=3)
+    return "\\delta = $(delta)"
+end
+
+# --- title validation -------------------------------------------------------
+
+@inline function _check_title(title)
+    (title isa AbstractString) ||
+        throw(ArgumentError("title_callback must return an AbstractString"))
+    return LaTeXString(title)
+end
+
+# --- drawing primitives -----------------------------------------------------
+
+function _draw_vortex_trajectories!(
+    axis::CairoMakie.Axis,
+    solutions::Vector{Matrix{Float64}},
 )
-    #     t = parameters.timesteps
-    # (; omega, alpha, beta) = sol_params.parameters
-    #     return (
-    #         join([
-    #             "\\omega_{$(i)} \\approx $(round(omega[i], digits=2)),\\ " for
-    #             i in eachindex(omega)
-    #         ]) * "\\quad \\delta = $(round(parameters.vortex_ic[2]))"
-    #     )
-    return "\\delta = $(round(sol_params.vortex_ic[2][2]; digits=3))"
+    for sol in solutions
+        CairoMakie.scatter!(
+            axis, sol[1, 1], sol[2, 1];
+            alpha=1, marker=('x'), markersize=4,
+        )
+        CairoMakie.scatter!(
+            axis, sol[1, end], sol[2, end];
+            alpha=1, marker=('o'), markersize=4,
+        )
+        CairoMakie.scatterlines!(
+            axis, sol[1, :], sol[2, :];
+            alpha=1, linewidth=2 / 3, marker=('.'), markersize=4,
+        )
+    end
+    return nothing
+end
+
+function _draw_particle_trajectories!(
+    axis::CairoMakie.Axis,
+    solutions::Vector{Matrix{Float64}},
+)
+    for sol in solutions
+        CairoMakie.scatter!(
+            axis, sol[1, 1], sol[2, 1];
+            alpha=3 / 5, marker=('x'), markersize=3, color=:black,
+        )
+        CairoMakie.scatter!(
+            axis, sol[1, end], sol[2, end];
+            alpha=3 / 5, marker=('.'), markersize=3, color=:black,
+        )
+        CairoMakie.lines!(
+            axis, sol[1, :], sol[2, :];
+            alpha=3 / 5, linewidth=1 / 4, color=:black,
+        )
+    end
+    return nothing
+end
+
+function _connect_vortices_by_line!(
+    axis::CairoMakie.Axis,
+    solutions::Vector{Matrix{Float64}},
+    num::Int,
+)
+    isempty(solutions) && return nothing
+    sol_length = size(solutions[1], 2)
+    (sol_length >= 2 && sol_length >= num) || return nothing
+    skip_index = div(sol_length, num)
+    draw_index = unique([1; skip_index .* (1:(num-1))])
+    for i in draw_index
+        line_x = map(sol -> sol[1, i], solutions)
+        line_y = map(sol -> sol[2, i], solutions)
+        CairoMakie.scatterlines!(
+            axis, line_x, line_y;
+            alpha=1 / 3, linewidth=1 / 3,
+            linestyle=:dash, markersize=4, color=:black,
+        )
+    end
+    return nothing
+end
+
+function _draw_poincare_map!(ax::CairoMakie.Axis, sol::Matrix{Float64})
+    CairoMakie.scatter!(ax, sol[1, :], sol[2, :]; markersize=1, alpha=0.67)
+    return nothing
+end
+
+# --- axis builders ----------------------------------------------------------
+
+function _hide_decorations!(ax::CairoMakie.Axis, hide::Bool)
+    hide && CairoMakie.hidedecorations!(ax)
+    return nothing
+end
+
+function _make_axis(
+    pos;
+    xlabel=L"x",
+    ylabel=L"y",
+    limits,
+    title::AbstractString,
+    axis_config::NamedTuple,
+    hide_decorations::Bool,
+)
+    ax = CairoMakie.Axis(
+        pos;
+        xlabel=xlabel,
+        ylabel=ylabel,
+        limits=limits,
+        title=LaTeXString(title),
+        axis_config...,
+    )
+    _hide_decorations!(ax, hide_decorations)
+    return ax
 end
 
 function _draw_axis_with_vortex_trajectories!(
@@ -91,23 +187,14 @@ function _draw_axis_with_vortex_trajectories!(
     limits=(-3, 3, -3, 3),
 )
     sols = solution.vortex_solutions
-    parameters = solution.initial_parameters
-    #     t = parameters.timesteps
-    # (; omega, alpha, beta) = parameters.parameters
-    title = title_callback(parameters)
-    (title isa String) || throw(ArgumentError("title_callback: sol_params -> string"))
-    ax = CairoMakie.Axis(
+    title = _check_title(title_callback(solution.initial_parameters))
+    ax = _make_axis(
         pos;
-        xlabel=L"x",
-        ylabel=L"y",
         limits=limits,
-        #         aspect = CairoMakie.DataAspect(),
-        title=LaTeXString(title),
-        axis_config...,
+        title=title,
+        axis_config=axis_config,
+        hide_decorations=hide_decorations,
     )
-    if hide_decorations
-        CairoMakie.hidedecorations!(ax)
-    end
     _draw_vortex_trajectories!(ax, sols)
     _connect_vortices_by_line!(ax, sols, 16)
     return nothing
@@ -119,63 +206,43 @@ function _draw_axis_with_vortex_and_particle_trajectories!(
     title_callback::Function=_DEFAULT_TITLE,
     axis_config::NamedTuple=(;),
     hide_decorations::Bool=false,
+    limits=(-3, 6, -3, 3),
 )
     vortex_sols = solution.vortex_solutions
     particle_sols = solution.particle_solutions
-    parameters = solution.initial_parameters
-    #     t = parameters.timesteps
-    # (; omega, alpha, beta) = parameters.parameters
-    title = title_callback(parameters)
-    (title isa String) || throw(ArgumentError("title_callback: sol_params -> string"))
-    ax = CairoMakie.Axis(
+    title = _check_title(title_callback(solution.initial_parameters))
+    ax = _make_axis(
         pos;
-        xlabel=L"x",
-        ylabel=L"y",
-        limits=(-3, 6, -3, 3),
-        #         aspect = CairoMakie.DataAspect(),
-        title=LaTeXString(title),
-        axis_config...,
+        limits=limits,
+        title=title,
+        axis_config=axis_config,
+        hide_decorations=hide_decorations,
     )
-    if hide_decorations
-        CairoMakie.hidedecorations!(ax)
-    end
-
     _draw_particle_trajectories!(ax, particle_sols)
     _draw_vortex_trajectories!(ax, vortex_sols)
     _connect_vortices_by_line!(ax, vortex_sols, 16)
     return nothing
 end
 
-function _draw_vortex_trajectories!(
-    axis::CairoMakie.Axis,
-    solutions::Vector{Matrix{Float64}},
+function _draw_axis_with_poincare_map!(
+    pos::CairoMakie.GridPosition,
+    solution::ParticlePoincareMapSolution;
+    title_callback::Function=_DEFAULT_MAP_TITLE,
+    axis_config::NamedTuple=(;),
+    hide_decorations::Bool=false,
+    limits=(-3, 3, -3, 3),
 )
-    foreach(solutions) do sol
-        CairoMakie.scatter!(
-            axis,
-            sol[1, 1],
-            sol[2, 1];
-            alpha=1,
-            marker=('x'),
-            markersize=4,
-        )
-        CairoMakie.scatter!(
-            axis,
-            sol[1, end],
-            sol[2, end];
-            alpha=1,
-            marker=('o'),
-            markersize=4,
-        )
-        CairoMakie.scatterlines!(
-            axis,
-            sol[1, :],
-            sol[2, :];
-            alpha=1,
-            linewidth=2 / 3,
-            marker=('.'),
-            markersize=4,
-        )
+    sols = solution.poincare_maps
+    title = _check_title(title_callback(solution.initial_parameters))
+    ax = _make_axis(
+        pos;
+        limits=limits,
+        title=title,
+        axis_config=axis_config,
+        hide_decorations=hide_decorations,
+    )
+    for sol in sols
+        _draw_poincare_map!(ax, sol)
     end
     return nothing
 end
@@ -186,7 +253,7 @@ function _draw_axis_with_scalar_field!(
     title_callback::Function=_DEFAULT_TITLE,
     axis_config::NamedTuple=(;),
     hide_decorations::Bool=false,
-    colormap=ColorSchemes.viridis
+    colormap=ColorSchemes.viridis,
 )
     init_params = solution.initial_parameters
     particle_ics = init_params.particle_ic
@@ -195,8 +262,8 @@ function _draw_axis_with_scalar_field!(
     u = solution.solution
     xmin, xmax = extrema(x)
     ymin, ymax = extrema(y)
-    title = title_callback(init_params)
-    (title isa String) || throw(ArgumentError("title_callback: sol_params -> string"))
+    title = _check_title(title_callback(init_params))
+
     grid = CairoMakie.GridLayout(pos)
     ax = CairoMakie.Axis(
         grid[1, 1];
@@ -206,87 +273,19 @@ function _draw_axis_with_scalar_field!(
         title=LaTeXString(title),
         axis_config...,
     )
-    if hide_decorations
-        CairoMakie.hidedecorations!(ax)
-    end
+    hide_decorations && CairoMakie.hidedecorations!(ax)
+
     hm = CairoMakie.heatmap!(ax, x, y, u; colormap=colormap)
-    CairoMakie.Colorbar(
-        grid[1, 2],
-        hm;
-        # vertical=false,
-        # flipaxis=false,
-        tellheight=true,
-        tellwidth=true,
-    )
+    CairoMakie.Colorbar(grid[1, 2], hm; tellheight=true, tellwidth=true)
+
     CairoMakie.trim!(grid)
     CairoMakie.rowsize!(grid, 1, CairoMakie.Aspect(1, 1))
     CairoMakie.rowgap!(grid, 4)
     CairoMakie.colgap!(grid, 4)
     return nothing
-
 end
 
-
-function _draw_particle_trajectories!(
-    axis::CairoMakie.Axis,
-    solutions::Vector{Matrix{Float64}},
-)
-    foreach(solutions) do sol
-        CairoMakie.scatter!(
-            axis,
-            sol[1, 1],
-            sol[2, 1];
-            alpha=3 / 5,
-            marker=('x'),
-            markersize=3,
-            color=:black,
-        )
-        CairoMakie.scatter!(
-            axis,
-            sol[1, end],
-            sol[2, end];
-            alpha=3 / 5,
-            marker=('.'),
-            markersize=3,
-            color=:black,
-        )
-        CairoMakie.lines!(
-            axis,
-            sol[1, :],
-            sol[2, :];
-            alpha=3 / 5,
-            linewidth=1 / 4,
-            #             marker = ('.'),
-            #             markersize = 3,
-            color=:black,
-        )
-    end
-    return nothing
-end
-
-
-function _connect_vortices_by_line!(axis, solutions::Vector{Matrix{Float64}}, num::Int)
-    sol_length = size(solutions[1])[2]
-    if sol_length >= num
-        skip_index = div(sol_length, num)
-        draw_index = [1; skip_index .* (1:(num-1))]
-        foreach(draw_index) do i
-            line_x = map(sol -> sol[1, i], solutions)
-            line_y = map(sol -> sol[2, i], solutions)
-            CairoMakie.scatterlines!(
-                axis,
-                line_x,
-                line_y;
-                alpha=1 / 3,
-                linewidth=1 / 3,
-                linestyle=:dash,
-                markersize=4,
-                color=:black,
-            )
-        end
-    end
-    return nothing
-end
+# --- figure plumbing --------------------------------------------------------
 
 function _figure_config!(fig::CairoMakie.Figure)
     CairoMakie.rowgap!(fig.layout, 4)
@@ -296,43 +295,52 @@ function _figure_config!(fig::CairoMakie.Figure)
     return nothing
 end
 
-function _draw_poincare_map!(ax, sol::Matrix{Float64})
-    CairoMakie.scatter!(ax, sol[1, :], sol[2, :], markersize=1, alpha=0.67)
-    return nothing
+"""
+    _fig_index(n, ncols) -> Vector{Tuple{Int,Int}}
+
+Compute the `(row, col)` grid position for each of `n` panels laid out in
+`ncols` columns.
+"""
+function _fig_index(n::Int, ncols::Int)
+    return [((k - 1) ÷ ncols + 1, (k - 1) % ncols + 1) for k in 1:n]
 end
 
+"""
+    _visualize_impl(draw!, solutions, ncols, outputfile) -> Figure
 
-function _draw_axis_with_poincare_map!(
-    pos::CairoMakie.GridPosition,
-    solution::ParticlePoincareMapSolution;
-    title_callback::Function=_DEFAULT_MAP_TITLE,
-    axis_config::NamedTuple=(;),
-    hide_decorations::Bool=false,
-    limits=(-3, 3, -3, 3)
+Shared implementation of all `visualize` methods: builds a `Figure` under
+`DEFAULT_THEME`, arranges the panels in a grid with `ncols` columns, applies
+`_figure_config!`, optionally saves the figure to `outputfile`, and returns it.
+
+# Arguments
+- `draw!::Function` — `draw!(pos, solution)` for one panel;
+- `solutions` — collection of solutions to visualize;
+- `ncols::Int` — number of columns in the grid;
+- `outputfile::String` — if non-empty, `save(outputfile, fig; px_per_unit=SAVE_PX_PER_UNIT)`.
+"""
+function _visualize_impl(
+    draw!::Function,
+    solutions,
+    ncols::Int,
+    outputfile::String,
 )
-    sols = solution.poincare_maps
-    parameters = solution.initial_parameters
-    #     t = parameters.timesteps
-    # (; omega, alpha, beta) = parameters.parameters
-    title = title_callback(parameters)
-    (title isa String) || throw(ArgumentError("title_callback: sol_params -> string"))
-    ax = CairoMakie.Axis(
-        pos;
-        xlabel=L"x",
-        ylabel=L"y",
-        limits=limits,
-        #         aspect = CairoMakie.DataAspect(),
-        title=LaTeXString(title),
-        axis_config...,
-    )
-    if hide_decorations
-        CairoMakie.hidedecorations!(ax)
+    positions = _fig_index(length(solutions), ncols)
+    return CairoMakie.with_theme(DEFAULT_THEME) do
+        fig = CairoMakie.Figure()
+        for (k, solution) in enumerate(solutions)
+            i, j = positions[k]
+            draw!(fig[i, j], solution)
+            CairoMakie.rowsize!(fig.layout, i, CairoMakie.Aspect(1, 1))
+        end
+        _figure_config!(fig)
+        if !isempty(outputfile)
+            CairoMakie.save(outputfile, fig; px_per_unit=SAVE_PX_PER_UNIT)
+        end
+        fig
     end
-    foreach(sols) do sol
-        _draw_poincare_map!(ax, sol)
-    end
-    return nothing
 end
+
+# --- visualize: single solution --------------------------------------------
 
 function visualize(
     solution::PointVortexSolution;
@@ -341,21 +349,15 @@ function visualize(
     axis_config::NamedTuple=(;),
     hide_decorations::Bool=false,
 )
-    CairoMakie.with_theme(DEFAULT_THEME) do
-        fig = CairoMakie.Figure()
-        _draw_axis_with_vortex_trajectories!(
-            fig[1, 1],
-            solution,
+    return _visualize_impl(
+        (pos, sol) -> _draw_axis_with_vortex_trajectories!(
+            pos, sol;
             title_callback=title_callback,
             axis_config=axis_config,
-            hide_decorations=hide_decorations
-        )
-        _figure_config!(fig)
-        if !isempty(outputfile)
-            CairoMakie.save(outputfile, fig, px_per_unit=DPI_MULTIPLIER)
-        end
-        return fig
-    end
+            hide_decorations=hide_decorations,
+        ),
+        [solution], 1, outputfile,
+    )
 end
 
 function visualize(
@@ -365,21 +367,93 @@ function visualize(
     axis_config::NamedTuple=(;),
     hide_decorations::Bool=false,
 )
-    CairoMakie.with_theme(DEFAULT_THEME) do
-        fig = CairoMakie.Figure()
-        _draw_axis_with_poincare_map!(
-            fig[1, 1],
-            solution,
+    return _visualize_impl(
+        (pos, sol) -> _draw_axis_with_poincare_map!(
+            pos, sol;
             title_callback=title_callback,
             axis_config=axis_config,
-            hide_decorations=hide_decorations
-        )
-        _figure_config!(fig)
-        if !isempty(outputfile)
-            CairoMakie.save(outputfile, fig, px_per_unit=DPI_MULTIPLIER)
-        end
-        return fig
-    end
+            hide_decorations=hide_decorations,
+        ),
+        [solution], 1, outputfile,
+    )
+end
+
+function visualize(
+    solution::PointVortexParticleSolution;
+    outputfile::String="",
+    title_callback::Function=_DEFAULT_TITLE,
+    axis_config::NamedTuple=(;),
+    hide_decorations::Bool=false,
+)
+    return _visualize_impl(
+        (pos, sol) -> _draw_axis_with_vortex_and_particle_trajectories!(
+            pos, sol;
+            title_callback=title_callback,
+            axis_config=axis_config,
+            hide_decorations=hide_decorations,
+        ),
+        [solution], 1, outputfile,
+    )
+end
+
+function visualize(
+    solution::ScalarFieldUnionType;
+    outputfile::String="",
+    title_callback::Function=_DEFAULT_TITLE,
+    axis_config::NamedTuple=(;),
+    hide_decorations::Bool=false,
+    colormap=ColorSchemes.viridis,
+)
+    return _visualize_impl(
+        (pos, sol) -> _draw_axis_with_scalar_field!(
+            pos, sol;
+            title_callback=title_callback,
+            axis_config=axis_config,
+            hide_decorations=hide_decorations,
+            colormap=colormap,
+        ),
+        [solution], 1, outputfile,
+    )
+end
+
+# --- visualize: batch -------------------------------------------------------
+
+function visualize(
+    solutions::Vector{PointVortexSolution},
+    ncols::Int=2;
+    outputfile::String="",
+    title_callback::Function=_DEFAULT_TITLE,
+    axis_config::NamedTuple=(;),
+    hide_decorations::Bool=false,
+)
+    return _visualize_impl(
+        (pos, sol) -> _draw_axis_with_vortex_trajectories!(
+            pos, sol;
+            title_callback=title_callback,
+            axis_config=axis_config,
+            hide_decorations=hide_decorations,
+        ),
+        solutions, ncols, outputfile,
+    )
+end
+
+function visualize(
+    solutions::Vector{PointVortexParticleSolution},
+    ncols::Int=2;
+    outputfile::String="",
+    title_callback::Function=_DEFAULT_TITLE,
+    axis_config::NamedTuple=(;),
+    hide_decorations::Bool=false,
+)
+    return _visualize_impl(
+        (pos, sol) -> _draw_axis_with_vortex_and_particle_trajectories!(
+            pos, sol;
+            title_callback=title_callback,
+            axis_config=axis_config,
+            hide_decorations=hide_decorations,
+        ),
+        solutions, ncols, outputfile,
+    )
 end
 
 function visualize(
@@ -390,187 +464,34 @@ function visualize(
     axis_config::NamedTuple=(;),
     hide_decorations::Bool=false,
 )
-    fig_index = map(eachindex(solutions) .- 1) do k
-        return (div(k, ncols), mod(k, ncols)) .+ 1
-    end
-    CairoMakie.with_theme(DEFAULT_THEME) do
-        fig = CairoMakie.Figure()
-        foreach(enumerate(solutions)) do (k, solution)
-            i, j = fig_index[k]
-            _draw_axis_with_poincare_map!(
-                fig[i, j],
-                solution,
-                title_callback=title_callback,
-                axis_config=axis_config,
-                hide_decorations=hide_decorations
-            )
-            CairoMakie.rowsize!(fig.layout, i, CairoMakie.Aspect(1, 1))
-            #             CairoMakie.colsize!(fig.layout, j, CairoMakie.Relative(1 / ncols))
-        end
-        _figure_config!(fig)
-        if !isempty(outputfile)
-            CairoMakie.save(outputfile, fig, px_per_unit=DPI_MULTIPLIER)
-        end
-        return fig
-    end
-end
-
-function visualize(
-    solutions::Vector{PointVortexSolution},
-    ncols::Int=2;
-    outputfile::String="",
-    title_callback::Function=_DEFAULT_TITLE,
-    axis_config::NamedTuple=(;),
-    hide_decorations::Bool=false,
-)
-    fig_index = map(eachindex(solutions) .- 1) do k
-        return (div(k, ncols), mod(k, ncols)) .+ 1
-    end
-    CairoMakie.with_theme(DEFAULT_THEME) do
-        fig = CairoMakie.Figure()
-        foreach(enumerate(solutions)) do (k, solution)
-            i, j = fig_index[k]
-            _draw_axis_with_vortex_trajectories!(
-                fig[i, j],
-                solution,
-                title_callback=title_callback,
-                axis_config=axis_config,
-                hide_decorations=hide_decorations
-            )
-            CairoMakie.rowsize!(fig.layout, i, CairoMakie.Aspect(1, 1))
-            #             CairoMakie.colsize!(fig.layout, j, CairoMakie.Relative(1 / ncols))
-        end
-        _figure_config!(fig)
-        if !isempty(outputfile)
-            CairoMakie.save(outputfile, fig, px_per_unit=DPI_MULTIPLIER)
-        end
-        return fig
-    end
-end
-
-function visualize(
-    solution::PointVortexParticleSolution;
-    outputfile::String="",
-    title_callback::Function=_DEFAULT_TITLE,
-    axis_config::NamedTuple=(;),
-    hide_decorations::Bool=false,
-)
-    CairoMakie.with_theme(DEFAULT_THEME) do
-        fig = CairoMakie.Figure()
-        _draw_axis_with_vortex_and_particle_trajectories!(
-            fig[1, 1],
-            solution,
-            title_callback=title_callback,
-            axis_config=axis_config,
-            hide_decorations=hide_decorations
-        )
-        _figure_config!(fig)
-        if !isempty(outputfile)
-            CairoMakie.save(outputfile, fig, px_per_unit=DPI_MULTIPLIER)
-        end
-        return fig
-    end
-end
-
-
-
-function visualize(
-    solutions::Vector{PointVortexParticleSolution},
-    ncols::Int=2;
-    outputfile::String="",
-    title_callback::Function=_DEFAULT_TITLE,
-    axis_config::NamedTuple=(;),
-    hide_decorations::Bool=false,
-)
-    fig_index = map(eachindex(solutions) .- 1) do k
-        return (div(k, ncols), mod(k, ncols)) .+ 1
-    end
-    CairoMakie.with_theme(DEFAULT_THEME) do
-        fig = CairoMakie.Figure()
-        foreach(enumerate(solutions)) do (k, solution)
-            i, j = fig_index[k]
-            _draw_axis_with_vortex_and_particle_trajectories!(
-                fig[i, j],
-                solution,
-                title_callback=title_callback,
-                axis_config=axis_config,
-                hide_decorations=hide_decorations
-            )
-            CairoMakie.rowsize!(fig.layout, i, CairoMakie.Aspect(1, 1))
-            #             CairoMakie.colsize!(fig.layout, j, CairoMakie.Relative(1 / ncols))
-        end
-        _figure_config!(fig)
-        if !isempty(outputfile)
-            CairoMakie.save(outputfile, fig, px_per_unit=DPI_MULTIPLIER)
-        end
-        return fig
-    end
-end
-
-
-
-function visualize(
-    solution::ScalarFieldUnionType;
-    outputfile::String="",
-    title_callback::Function=_DEFAULT_TITLE,
-    axis_config::NamedTuple=(;),
-    hide_decorations::Bool=false,
-    colormap=ColorSchemes.viridis
-)
-    title = title_callback(solution.initial_parameters)
-    (title isa String) || throw(ArgumentError("title_callback: sol_params -> string"))
-    CairoMakie.with_theme(DEFAULT_THEME) do
-        fig = CairoMakie.Figure()
-        _draw_axis_with_scalar_field!(
-            fig[1, 1],
-            solution,
+    return _visualize_impl(
+        (pos, sol) -> _draw_axis_with_poincare_map!(
+            pos, sol;
             title_callback=title_callback,
             axis_config=axis_config,
             hide_decorations=hide_decorations,
-            colormap=colormap
-        )
-        CairoMakie.rowsize!(fig.layout, 1, CairoMakie.Aspect(1, 1))
-        _figure_config!(fig)
-        if !isempty(outputfile)
-            CairoMakie.save(outputfile, fig, px_per_unit=DPI_MULTIPLIER)
-        end
-        return fig
-    end
+        ),
+        solutions, ncols, outputfile,
+    )
 end
 
-
 function visualize(
-    solutions::Union{Vector{<:ScalarFieldUnionType},Vector{Any}},
+    solutions::AbstractVector{<:ScalarFieldUnionType},
     ncols::Int=2;
     outputfile::String="",
     title_callback::Function=_DEFAULT_TITLE,
     axis_config::NamedTuple=(;),
     hide_decorations::Bool=false,
-    colormap=ColorSchemes.turbo
+    colormap=ColorSchemes.viridis,
 )
-    fig_index = map(eachindex(solutions) .- 1) do k
-        return (div(k, ncols), mod(k, ncols)) .+ 1
-    end
-    CairoMakie.with_theme(DEFAULT_THEME) do
-        fig = CairoMakie.Figure()
-        foreach(enumerate(solutions)) do (k, solution)
-            i, j = fig_index[k]
-            _draw_axis_with_scalar_field!(
-                fig[i, j],
-                solution,
-                title_callback=title_callback,
-                axis_config=axis_config,
-                hide_decorations=hide_decorations,
-                colormap=colormap
-            )
-            CairoMakie.rowsize!(fig.layout, i, CairoMakie.Aspect(1, 1))
-            #             CairoMakie.colsize!(fig.layout, j, CairoMakie.Relative(1 / ncols))
-        end
-        _figure_config!(fig)
-        if !isempty(outputfile)
-            CairoMakie.save(outputfile, fig, px_per_unit=DPI_MULTIPLIER)
-        end
-        return fig
-    end
-
+    return _visualize_impl(
+        (pos, sol) -> _draw_axis_with_scalar_field!(
+            pos, sol;
+            title_callback=title_callback,
+            axis_config=axis_config,
+            hide_decorations=hide_decorations,
+            colormap=colormap,
+        ),
+        solutions, ncols, outputfile,
+    )
 end
