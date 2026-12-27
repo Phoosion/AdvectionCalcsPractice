@@ -1,9 +1,12 @@
 using CairoMakie: CairoMakie
 using ColorSchemes
+using Colors
 using LaTeXStrings
 
 const LINE_WIDTH = 0.67
-const SAVE_PX_PER_UNIT = 18
+const COLOR_ALPHA = 0.95
+const SAVE_PX_PER_UNIT = 4
+const VORTEX_COLORSCHEME = ColorSchemes.rainbow
 const DEFAULT_THEME = merge(
     CairoMakie.theme_latexfonts(),
     CairoMakie.Theme(;
@@ -16,7 +19,7 @@ const DEFAULT_THEME = merge(
             ylabelrotation=0,
             xticks=CairoMakie.WilkinsonTicks(5; k_min=3, k_max=7),
             yticks=CairoMakie.WilkinsonTicks(5; k_min=3, k_max=7),
-            aspect=CairoMakie.AxisAspect(1),
+            aspect=CairoMakie.DataAspect(),
             spinewidth=LINE_WIDTH,
             xtickwidth=LINE_WIDTH,
             ytickwidth=LINE_WIDTH,
@@ -41,8 +44,8 @@ const DEFAULT_THEME = merge(
             tickwidth=LINE_WIDTH,
             alignmode=CairoMakie.Inside(),
         ),
-        text=(font=:italic, fontsize=32, alpha=0.66, overdraw=true),
-        lines=(linewidth=LINE_WIDTH / 2,),
+        text=(font=:italic, fontsize=32, alpha=COLOR_ALPHA, overdraw=true),
+        lines=(linewidth=LINE_WIDTH / 2, alpha=COLOR_ALPHA/2),
     ),
 )
 
@@ -85,18 +88,19 @@ function _draw_vortex_trajectories!(
     axis::CairoMakie.Axis,
     solutions::Vector{Matrix{Float64}},
 )
-    for sol in solutions
+    v_colors = ColorScheme(get(VORTEX_COLORSCHEME, range(0.0, 1.0, length=length(solutions))))
+    for (sol, v_color) in zip(solutions, v_colors)
         CairoMakie.scatter!(
             axis, sol[1, 1], sol[2, 1];
-            alpha=1, marker=('x'), markersize=4,
+            alpha=COLOR_ALPHA, marker=('x'), markersize=4, color=CairoMakie.RGBf(v_color)
         )
         CairoMakie.scatter!(
             axis, sol[1, end], sol[2, end];
-            alpha=1, marker=('o'), markersize=4,
+            alpha=COLOR_ALPHA, marker=('.'), markersize=4, color=CairoMakie.RGBf(v_color)
         )
         CairoMakie.scatterlines!(
             axis, sol[1, :], sol[2, :];
-            alpha=1, linewidth=2 / 3, marker=('.'), markersize=4,
+            alpha=COLOR_ALPHA, linewidth=LINE_WIDTH/2, marker=('.'), markersize=2, color=fill(CairoMakie.RGBf(v_color), size(sol, 2))
         )
     end
     return nothing
@@ -109,15 +113,15 @@ function _draw_particle_trajectories!(
     for sol in solutions
         CairoMakie.scatter!(
             axis, sol[1, 1], sol[2, 1];
-            alpha=3 / 5, marker=('x'), markersize=3, color=:black,
+            alpha=COLOR_ALPHA/2, marker=('x'), markersize=3, color=:black,
         )
         CairoMakie.scatter!(
             axis, sol[1, end], sol[2, end];
-            alpha=3 / 5, marker=('.'), markersize=3, color=:black,
+            alpha=COLOR_ALPHA/2, marker=('.'), markersize=3, color=:black,
         )
         CairoMakie.lines!(
             axis, sol[1, :], sol[2, :];
-            alpha=3 / 5, linewidth=1 / 4, color=:black,
+            alpha=COLOR_ALPHA/2, linewidth=LINE_WIDTH/4, color=:black,
         )
     end
     return nothing
@@ -133,24 +137,37 @@ function _connect_vortices_by_line!(
     (sol_length >= 2 && sol_length >= num) || return nothing
     skip_index = div(sol_length, num)
     draw_index = unique([1; skip_index .* (1:(num-1))])
+    v_colors = CairoMakie.RGBf.(ColorScheme(get(VORTEX_COLORSCHEME, range(0.0, 1.0, length=length(solutions)))))
     for i in draw_index
         line_x = map(sol -> sol[1, i], solutions)
         line_y = map(sol -> sol[2, i], solutions)
         CairoMakie.scatterlines!(
             axis, line_x, line_y;
-            alpha=1 / 3, linewidth=1 / 3,
-            linestyle=:dash, markersize=4, color=:black,
+            alpha=COLOR_ALPHA, linewidth=LINE_WIDTH/4,
+            linestyle=:dash, markersize=2, markercolor=v_colors,
+            color=:magenta
         )
     end
     return nothing
 end
 
 function _draw_poincare_map!(ax::CairoMakie.Axis, sol::Matrix{Float64})
-    CairoMakie.scatter!(ax, sol[1, :], sol[2, :]; markersize=1, alpha=0.67)
+    CairoMakie.scatter!(ax, sol[1, :], sol[2, :]; markersize=1, alpha=COLOR_ALPHA/2)
     return nothing
 end
 
 # --- axis builders ----------------------------------------------------------
+
+function _get_aspect(ax::CairoMakie.Axis)
+    if ax.aspect.val in (CairoMakie.DataAspect(), nothing)
+        xmin, xmax = ax.xaxis.attributes[:limits].val
+        ymin, ymax = ax.yaxis.attributes[:limits].val
+        return (ymax - ymin) / (xmax - xmin)
+    else
+        return ax.aspect.val
+    end
+end
+
 
 function _hide_decorations!(ax::CairoMakie.Axis, hide::Bool)
     hide && CairoMakie.hidedecorations!(ax)
@@ -161,7 +178,6 @@ function _make_axis(
     pos;
     xlabel=L"x",
     ylabel=L"y",
-    limits,
     title::AbstractString,
     axis_config::NamedTuple,
     hide_decorations::Bool,
@@ -170,7 +186,6 @@ function _make_axis(
         pos;
         xlabel=xlabel,
         ylabel=ylabel,
-        limits=limits,
         title=LaTeXString(title),
         axis_config...,
     )
@@ -184,20 +199,19 @@ function _draw_axis_with_vortex_trajectories!(
     title_callback::Function=_DEFAULT_TITLE,
     axis_config::NamedTuple=(;),
     hide_decorations::Bool=false,
-    limits=(-3, 3, -3, 3),
 )
     sols = solution.vortex_solutions
     title = _check_title(title_callback(solution.initial_parameters))
     ax = _make_axis(
         pos;
-        limits=limits,
         title=title,
         axis_config=axis_config,
         hide_decorations=hide_decorations,
     )
     _draw_vortex_trajectories!(ax, sols)
     _connect_vortices_by_line!(ax, sols, 16)
-    return nothing
+    ratio = _get_aspect(ax)
+    return ratio
 end
 
 function _draw_axis_with_vortex_and_particle_trajectories!(
@@ -206,14 +220,12 @@ function _draw_axis_with_vortex_and_particle_trajectories!(
     title_callback::Function=_DEFAULT_TITLE,
     axis_config::NamedTuple=(;),
     hide_decorations::Bool=false,
-    limits=(-3, 6, -3, 3),
 )
     vortex_sols = solution.vortex_solutions
     particle_sols = solution.particle_solutions
     title = _check_title(title_callback(solution.initial_parameters))
     ax = _make_axis(
         pos;
-        limits=limits,
         title=title,
         axis_config=axis_config,
         hide_decorations=hide_decorations,
@@ -221,7 +233,9 @@ function _draw_axis_with_vortex_and_particle_trajectories!(
     _draw_particle_trajectories!(ax, particle_sols)
     _draw_vortex_trajectories!(ax, vortex_sols)
     _connect_vortices_by_line!(ax, vortex_sols, 16)
-    return nothing
+    ratio = _get_aspect(ax)
+    display(ratio)
+    return ratio
 end
 
 function _draw_axis_with_poincare_map!(
@@ -230,13 +244,11 @@ function _draw_axis_with_poincare_map!(
     title_callback::Function=_DEFAULT_MAP_TITLE,
     axis_config::NamedTuple=(;),
     hide_decorations::Bool=false,
-    limits=(-3, 3, -3, 3),
 )
     sols = solution.poincare_maps
     title = _check_title(title_callback(solution.initial_parameters))
     ax = _make_axis(
         pos;
-        limits=limits,
         title=title,
         axis_config=axis_config,
         hide_decorations=hide_decorations,
@@ -244,7 +256,8 @@ function _draw_axis_with_poincare_map!(
     for sol in sols
         _draw_poincare_map!(ax, sol)
     end
-    return nothing
+    ratio = _get_aspect(ax)
+    return ratio
 end
 
 function _draw_axis_with_scalar_field!(
@@ -263,37 +276,39 @@ function _draw_axis_with_scalar_field!(
     xmin, xmax = extrema(x)
     ymin, ymax = extrema(y)
     title = _check_title(title_callback(init_params))
-
     grid = CairoMakie.GridLayout(pos)
-    ax = CairoMakie.Axis(
-        grid[1, 1];
-        limits=(xmin, xmax, ymin, ymax),
-        xlabel=L"x",
-        ylabel=L"y",
-        title=LaTeXString(title),
-        axis_config...,
+    limits=(xmin, xmax, ymin, ymax)
+    ax = _make_axis(
+        grid[1, 1],
+        limits=limits,
+        title=title,
+        axis_config=axis_config,
+        hide_decorations=hide_decorations
     )
-    hide_decorations && CairoMakie.hidedecorations!(ax)
-
     hm = CairoMakie.heatmap!(ax, x, y, u; colormap=colormap)
     CairoMakie.Colorbar(grid[1, 2], hm; tellheight=true, tellwidth=true)
-
-    CairoMakie.trim!(grid)
-    CairoMakie.rowsize!(grid, 1, CairoMakie.Aspect(1, 1))
-    CairoMakie.rowgap!(grid, 4)
-    CairoMakie.colgap!(grid, 4)
-    return nothing
+    _grid_config!(grid)
+    ratio = _get_aspect(ax)
+    return ratio
 end
 
 # --- figure plumbing --------------------------------------------------------
 
 function _figure_config!(fig::CairoMakie.Figure)
-    CairoMakie.rowgap!(fig.layout, 4)
-    CairoMakie.colgap!(fig.layout, 4)
+    CairoMakie.rowgap!(fig.layout, CairoMakie.Relative(1/100))
+    CairoMakie.colgap!(fig.layout, CairoMakie.Relative(1/100))
     CairoMakie.trim!(fig.layout)
     CairoMakie.resize_to_layout!(fig)
     return nothing
 end
+
+function _grid_config!(grid::CairoMakie.GridLayout)
+    CairoMakie.rowgap!(grid.layout, CairoMakie.Relative(1/100))
+    CairoMakie.colgap!(grid.layout, CairoMakie.Relative(1/100))
+    CairoMakie.trim!(grid.layout)
+    return nothing
+end
+
 
 """
     _fig_index(n, ncols) -> Vector{Tuple{Int,Int}}
@@ -329,8 +344,8 @@ function _visualize_impl(
         fig = CairoMakie.Figure()
         for (k, solution) in enumerate(solutions)
             i, j = positions[k]
-            draw!(fig[i, j], solution)
-            CairoMakie.rowsize!(fig.layout, i, CairoMakie.Aspect(1, 1))
+            ratio = draw!(fig[i, j], solution)
+            CairoMakie.rowsize!(fig.layout, i, CairoMakie.Aspect(j, ratio))
         end
         _figure_config!(fig)
         if !isempty(outputfile)
