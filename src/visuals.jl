@@ -273,14 +273,10 @@ function _draw_axis_with_scalar_field!(
     x = getindex.(particle_ics, 1)
     y = getindex.(particle_ics, 2)
     u = solution.solution
-    xmin, xmax = extrema(x)
-    ymin, ymax = extrema(y)
     title = _check_title(title_callback(init_params))
     grid = CairoMakie.GridLayout(pos)
-    limits=(xmin, xmax, ymin, ymax)
     ax = _make_axis(
         grid[1, 1],
-        limits=limits,
         title=title,
         axis_config=axis_config,
         hide_decorations=hide_decorations
@@ -289,6 +285,7 @@ function _draw_axis_with_scalar_field!(
     CairoMakie.Colorbar(grid[1, 2], hm; tellheight=true, tellwidth=true)
     _grid_config!(grid)
     ratio = _get_aspect(ax)
+
     return ratio
 end
 
@@ -303,9 +300,10 @@ function _figure_config!(fig::CairoMakie.Figure)
 end
 
 function _grid_config!(grid::CairoMakie.GridLayout)
-    CairoMakie.rowgap!(grid.layout, CairoMakie.Relative(1/100))
-    CairoMakie.colgap!(grid.layout, CairoMakie.Relative(1/100))
-    CairoMakie.trim!(grid.layout)
+    CairoMakie.rowgap!(grid, CairoMakie.Relative(1/50))
+    CairoMakie.colgap!(grid, CairoMakie.Relative(1/50))
+    CairoMakie.trim!(grid)
+    CairoMakie.rowsize!(grid, 1, CairoMakie.Aspect(1, 1))
     return nothing
 end
 

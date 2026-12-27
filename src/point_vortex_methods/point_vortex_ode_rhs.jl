@@ -12,27 +12,29 @@ const INV2PI = inv(2π)
 
 function point_vortex_ode!(du, u, p, t)
     (; omega, nv, reg_epsilon) = p
+
     @inbounds @simd for k in 1:(nv)
         du[2k-1] = 0.0
         du[2k] = 0.0
     end
+
     @inbounds for i in 1:(nv-1)
-        wi = omega[i]
+        wi = -omega[i]
         xi = u[2i-1]
         yi = u[2i]
         sx = 0.0
         sy = 0.0
-        for j in (i+1):nv
+        @simd ivdep for j in (i+1):nv
             wj = omega[j]
             dx = xi - u[2j-1]
-            dy = yi - u[2j]
-            inv_r = inv(dx^2 + dy^2 + reg_epsilon)
-            fx = -dy * inv_r
+            dy = u[2j] - yi
+            inv_r = inv(muladd(dx, dx, muladd(dy, dy, reg_epsilon)))
+            fx = dy * inv_r
             fy = dx * inv_r
-            sx += wj * fx
-            sy += wj * fy
-            du[2j-1] -= wi * fx
-            du[2j] -= wi * fy
+            sx = muladd(wj, fx, sx)
+            sy = muladd(wj, fy, sy)
+            du[2j-1] = muladd(wi, fx, du[2j-1])
+            du[2j] = muladd(wi, fy, du[2j])
         end
         du[2i-1] += sx
         du[2i] += sy
@@ -46,27 +48,29 @@ end
 
 function point_vortex_single_particle_ode!(du, u, p, t)
     (; omega, nv, reg_epsilon) = p
+
     @inbounds @simd for k in 1:(nv)
         du[2k-1] = 0.0
         du[2k] = 0.0
     end
+
     @inbounds for i in 1:(nv-1)
-        wi = omega[i]
+        wi = -omega[i]
         xi = u[2i-1]
         yi = u[2i]
         sx = 0.0
         sy = 0.0
-        for j in (i+1):nv
+        @simd ivdep for j in (i+1):nv
             wj = omega[j]
             dx = xi - u[2j-1]
-            dy = yi - u[2j]
-            inv_r = inv(dx^2 + dy^2 + reg_epsilon)
-            fx = -dy * inv_r
+            dy = u[2j] - yi
+            inv_r = inv(muladd(dx, dx, muladd(dy, dy, reg_epsilon)))
+            fx = dy * inv_r
             fy = dx * inv_r
-            sx += wj * fx
-            sy += wj * fy
-            du[2j-1] -= wi * fx
-            du[2j] -= wi * fy
+            sx = muladd(wj, fx, sx)
+            sy = muladd(wj, fy, sy)
+            du[2j-1] = muladd(wi, fx, du[2j-1])
+            du[2j] = muladd(wi, fy, du[2j])
         end
         du[2i-1] += sx
         du[2i] += sy
@@ -79,11 +83,9 @@ function point_vortex_single_particle_ode!(du, u, p, t)
         @simd for j in 1:nv
             dx = xi - u[2j-1]
             dy = yi - u[2j]
-            inv_r = omega[j]*inv(dx^2 + dy^2 + reg_epsilon)
-            fx = -dy * inv_r
-            fy = dx * inv_r
-            sx += fx
-            sy += fy
+            inv_r = omega[j]*inv(muladd(dx, dx, muladd(dy, dy, reg_epsilon)))
+            sx = muladd(-dy, inv_r, sx)
+            sy = muladd(dx, inv_r, sy)
         end
         du[2nv+1] = sx
         du[2nv+2] = sy
@@ -138,22 +140,22 @@ function point_vortex_multiple_particles_ode!(du, u, p, t)
     end
 
     @inbounds for i in 1:(nv-1)
-        wi = omega[i]
+        wi = -omega[i]
         xi = u[2i-1]
         yi = u[2i]
         sx = 0.0
         sy = 0.0
-        for j in (i+1):nv
+        @simd ivdep for j in (i+1):nv
             wj = omega[j]
             dx = xi - u[2j-1]
             dy = yi - u[2j]
-            inv_r = inv(dx^2 + dy^2 + reg_epsilon)
+            inv_r = inv(muladd(dx, dx, muladd(dy, dy, reg_epsilon)))
             fx = -dy * inv_r
             fy = dx * inv_r
-            sx += wj * fx
-            sy += wj * fy
-            du[2j-1] -= wi * fx
-            du[2j] -= wi * fy
+            sx = muladd(wj, fx, sx)
+            sy = muladd(wj, fy, sy)
+            du[2j-1] = muladd(wi, fx, du[2j-1])
+            du[2j] = muladd(wi, fy, du[2j])
         end
         du[2i-1] += sx
         du[2i] += sy
@@ -167,15 +169,14 @@ function point_vortex_multiple_particles_ode!(du, u, p, t)
         @simd ivdep for j in 1:nv
             dx = xi - u[2j-1]
             dy = yi - u[2j]
-            inv_r = omega[j]*inv(dx * dx + dy * dy + reg_epsilon)
-            fx = -dy * inv_r
-            fy = dx * inv_r
-            sx += fx
-            sy += fy
+            inv_r = omega[j]*inv(muladd(dx, dx, muladd(dy, dy, reg_epsilon)))
+            sx = muladd(-dy, inv_r, sx)
+            sy = muladd(dx, inv_r, sy)
         end
         du[2ip-1] = sx
         du[2ip] = sy
     end
+
     @inbounds @simd for k=eachindex(du)
         du[k] *= INV2PI
     end
